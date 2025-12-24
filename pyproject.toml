@@ -10,7 +10,21 @@ name = "utility-mcp-server"
 version = "0.1.0"
 description = "A utility Model Context Protocol (MCP) server"
 readme = "README.md"
-keywords = ["mcp", "utility", "server"]
+license = {text = "Apache-2.0"}
+authors = [
+    {name = "Jitendra Yejare", email = "jyejare@redhat.com"}
+]
+keywords = ["mcp", "model-context-protocol", "release-notes", "fastmcp", "ai-tools"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
 requires-python = ">=3.12,<3.14"
 dependencies = [
     "fastmcp==2.10.4",
