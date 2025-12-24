@@ -22,7 +22,7 @@ USER default
 # copy source code and files
 # --------------------------------------------------------------------------------------------------
 
-COPY template_mcp_server /app/template_mcp_server
+COPY utility_mcp_server /app/utility_mcp_server
 
 # --------------------------------------------------------------------------------------------------
 # Set PYTHONPATH to include /app
@@ -35,4 +35,4 @@ ENV PYTHONPATH=/app
 # add entrypoint for the container
 # --------------------------------------------------------------------------------------------------
 
-CMD ["/app/.venv/bin/python", "-m", "template_mcp_server.src.main"]
+CMD ["/app/.venv/bin/python", "-m", "utility_mcp_server.src.main"]

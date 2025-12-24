@@ -1,195 +1,21 @@
-# Template MCP Server
+# Utility MCP Server
 
 [![Python 3.12+](https://img.shields.io/badge/python-3.12,3.13-blue.svg)](https://www.python.org/downloads/)
-[![Tests](https://github.com/redhat-data-and-ai/template-mcp-server/actions/workflows/test.yml/badge.svg)](https://github.com/redhat-data-and-ai/template-mcp-server/actions/workflows/ci.yml)
-[![Coverage](https://codecov.io/gh/redhat-data-and-ai/template-mcp-server/branch/main/graph/badge.svg)](https://codecov.io/gh/redhat-data-and-ai/template-mcp-server)
+[![Tests](https://github.com/redhat-data-and-ai/utility-mcp-server/actions/workflows/test.yml/badge.svg)](https://github.com/redhat-data-and-ai/utility-mcp-server/actions/workflows/ci.yml)
+[![Coverage](https://codecov.io/gh/redhat-data-and-ai/utility-mcp-server/branch/main/graph/badge.svg)](https://codecov.io/gh/redhat-data-and-ai/utility-mcp-server)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 
 ## Description
 
-A production-ready template for developing Model Context Protocol (MCP) servers using Python and FastMCP. This server provides a foundation for creating MCP-compliant servers with comprehensive examples of tools, structured logging, configuration management, and containerized deployment.
+A Model Context Protocol (MCP) server providing utility tools for development workflows. Built with Python and FastMCP, this server offers tools like automated release notes generation from git commits.
 
-The template includes three example MCP tools: a multiply calculator, a code review prompt generator, and a Red Hat logo resource handler. It demonstrates best practices for MCP server development including proper error handling, health checks, multiple transport protocols (HTTP, SSE, streamable-HTTP), SSL support, and comprehensive development tooling.
-
-## Architecture
-
-### System Architecture
-
-```mermaid
-graph TB
-    subgraph "External Clients"
-        A[Claude Code/LLM Client]
-        B[Custom MCP Client]
-        C[Development Tools]
-    end
-
-    subgraph "Network Layer"
-        D[Load Balancer/Proxy]
-        E[SSL Termination]
-    end
-
-    subgraph "Template MCP Server"
-        subgraph "Application Layer"
-            F[FastAPI Application<br/>api.py]
-            G[Health Check Endpoint<br/>/health]
-            H[MCP Protocol Handler<br/>/mcp]
-        end
-
-        subgraph "MCP Core"
-            I[TemplateMCPServer<br/>mcp.py]
-            J[FastMCP Instance<br/>Protocol Implementation]
-            K[Tool Registry<br/>Dynamic Registration]
-        end
-
-        subgraph "Tool Layer"
-            L[Mathematical Tools<br/>multiply_numbers]
-            M[Resource Tools<br/>redhat_logo]
-            N[Prompt Tools<br/>code_review_prompt]
-            O[Custom Tools<br/>Extensible]
-        end
-
-        subgraph "Infrastructure Layer"
-            P[Configuration Management<br/>settings.py]
-            Q[Structured Logging<br/>pylogger.py]
-            R[Error Handling<br/>Exception Management]
-            S[Asset Management<br/>Static Resources]
-        end
-
-        subgraph "Transport Layer"
-            T[HTTP Transport]
-            U[SSE Transport]
-            V[Streamable HTTP Transport]
-        end
-    end
-
-    subgraph "External Dependencies"
-        W[Environment Variables<br/>.env]
-        X[SSL Certificates<br/>TLS/HTTPS]
-        Y[Static Assets<br/>Images/Files]
-        Z[Container Runtime<br/>Docker/Podman]
-    end
-
-    A --> D
-    B --> D
-    C --> D
-    D --> E
-    E --> F
-    F --> G
-    F --> H
-    H --> I
-    I --> J
-    J --> K
-    K --> L
-    K --> M
-    K --> N
-    K --> O
-    I --> P
-    I --> Q
-    I --> R
-    M --> S
-    F --> T
-    F --> U
-    F --> V
-    P --> W
-    E --> X
-    S --> Y
-    Z --> F
-
-    classDef client fill:#e3f2fd
-    classDef network fill:#f3e5f5
-    classDef application fill:#e8f5e8
-    classDef core fill:#fff3e0
-    classDef tools fill:#fce4ec
-    classDef infrastructure fill:#f1f8e9
-    classDef transport fill:#fef7e0
-    classDef external fill:#f5f5f5
-
-    class A,B,C client
-    class D,E network
-    class F,G,H application
-    class I,J,K core
-    class L,M,N,O tools
-    class P,Q,R,S infrastructure
-    class T,U,V transport
-    class W,X,Y,Z external
-```
-
-### Control Flow
-
-```mermaid
-flowchart TD
-    A[MCP Client Request] --> B{Transport Protocol?}
-
-    B -->|HTTP/Streamable-HTTP| C[FastAPI App<br/>api.py]
-    B -->|SSE| D[SSE App<br/>create_sse_app]
-
-    C --> E[Health Check?]
-    D --> E
-
-    E -->|/health| F[Health Endpoint<br/>Return Status]
-    E -->|/mcp| G[MCP Request Handler<br/>FastMCP Instance]
-
-    G --> H{MCP Method Type?}
-
-    H -->|tools/list| I[List Available Tools<br/>Return tool definitions]
-    H -->|tools/call| J[Tool Execution Router<br/>mcp.py]
-
-    J --> K{Which Tool?}
-
-    K -->|multiply_numbers| L[Multiply Tool<br/>multiply_tool.py]
-    K -->|read_redhat_logo_content| M[Logo Resource Tool<br/>redhat_logo.py]
-    K -->|get_code_review_prompt| N[Code Review Prompt<br/>code_review_prompt_tool.py]
-
-    L --> O[Validate Input<br/>Check numeric types]
-    M --> P[Read Asset File<br/>Base64 encode PNG]
-    N --> Q[Generate Prompt<br/>Format code review template]
-
-    O --> R[Perform Calculation<br/>a * b]
-    P --> S[Return Image Data<br/>MIME type + base64]
-    Q --> T[Return Prompt Array<br/>Structured messages]
-
-    R --> U[Log Result<br/>Structured logging]
-    S --> U
-    T --> U
-
-    U --> V[Return Success Response<br/>JSON format]
-
-    V --> W[Send to MCP Client<br/>Complete request cycle]
-
-    F --> W
-    I --> W
-
-    X[Configuration Loading<br/>settings.py] --> Y[Environment Variables<br/>.env file]
-    Y --> Z[Pydantic Validation<br/>Type checking & defaults]
-    Z --> AA[Server Startup<br/>main.py]
-    AA --> C
-    AA --> D
-
-    BB[Error Handling] --> CC[Structured Logging<br/>pylogger.py]
-    CC --> DD[JSON Output<br/>Timestamp + Context]
-
-    O --> BB
-    P --> BB
-    Q --> BB
-
-    classDef request fill:#e3f2fd
-    classDef routing fill:#f3e5f5
-    classDef tools fill:#e8f5e8
-    classDef config fill:#fff3e0
-    classDef logging fill:#fce4ec
-
-    class A,B,E,H,K request
-    class C,D,G,J routing
-    class L,M,N,O,P,Q,R,S,T tools
-    class X,Y,Z,AA config
-    class BB,CC,DD logging
-```
+Features include structured logging, configuration management, multiple transport protocols (HTTP, SSE, streamable-HTTP), SSL support, and containerized deployment.
 
 ## Code Structure
 
 ```
-template-mcp-server/
-├── template_mcp_server/           # Main package directory
+utility-mcp-server/
+├── utility_mcp_server/           # Main package directory
 │   ├── __init__.py
 │   ├── src/                       # Core source code
 │   │   ├── __init__.py
@@ -199,23 +25,19 @@ template-mcp-server/
 │   │   ├── settings.py           # Pydantic-based configuration management
 │   │   └── tools/                # MCP tool implementations
 │   │       ├── __init__.py
-│   │       ├── multiply_tool.py  # Mathematical operations tool
-│   │       ├── code_review_prompt_tool.py  # Code review prompt generator
-│   │       ├── redhat_logo.py    # Base64 image resource handler
+│   │       ├── release_notes_tool.py  # Release notes generation tool
 │   │       └── assets/           # Static resource files
-│   │           └── redhat.png    # Example image asset
 │   └── utils/                    # Shared utilities
 │       ├── __init__.py
 │       └── pylogger.py          # Structured logging with structlog
-├── tests/                        # Comprehensive test suite (81+ tests)
-│   ├── __init__.py              # Test package initialization
+├── tests/                        # Comprehensive test suite
 │   ├── conftest.py              # Pytest fixtures and configuration
-│   ├── test_multiply_tool.py    # Unit tests for multiply tool (12 tests)
-│   ├── test_redhat_logo.py      # Unit tests for logo tool (10 tests)
-│   ├── test_code_review_prompt.py  # Unit tests for prompt tool (14 tests)
-│   ├── test_settings.py         # Unit tests for configuration (20 tests)
-│   ├── test_mcp_server.py       # Unit tests for MCP server (15 tests)
-│   └── test_integration.py      # Integration tests (10 tests)
+│   ├── test_settings.py         # Unit tests for configuration
+│   ├── test_mcp.py              # Unit tests for MCP server
+│   ├── test_release_notes_tool.py # Unit tests for release notes tool
+│   ├── test_api.py              # Unit tests for API endpoints
+│   ├── test_main.py             # Unit tests for main module
+│   └── test_integration.py      # Integration tests
 ├── pyproject.toml               # Project metadata & dependencies
 ├── Containerfile               # Red Hat UBI-based container build
 ├── compose.yaml                # Docker Compose orchestration
@@ -231,14 +53,16 @@ template-mcp-server/
 - **`api.py`**: FastAPI application setup with transport protocol selection (HTTP/SSE/streamable-HTTP) and health endpoints
 - **`mcp.py`**: Core MCP server class that registers tools using FastMCP decorators
 - **`settings.py`**: Environment-based configuration using Pydantic BaseSettings with validation
-- **`tools/`**: MCP tool implementations demonstrating arithmetic, prompts, and resource access patterns
-- **`utils/pylogger.py`**: Structured JSON logging using structlog with comprehensive processors
+- **`tools/`**: MCP tool implementations for utility operations
+- **`utils/pylogger.py`**: Structured JSON logging using structlog
 
 ### Current MCP Tools
 
-1. **`multiply_numbers`**: Demonstrates basic arithmetic operations with error handling
-2. **`read_redhat_logo_content`**: Shows resource access patterns with base64 encoding
-3. **`get_code_review_prompt`**: Illustrates prompt generation for code analysis
+1. **`generate_release_notes`**: Generates structured release notes from git commits and tags
+
+### Release Notes Tool
+
+The `generate_release_notes` tool automatically creates comprehensive release notes from git commits, categorizing changes into features, enhancements, bug fixes, and breaking changes. See [USE_CASES.md](USE_CASES.md) for detailed use cases and integration scenarios.
 
 ## How to Run the Code Locally
 
@@ -266,8 +90,8 @@ template-mcp-server/
 
 2. **Clone the repository:**
    ```bash
-   git clone https://github.com/redhat-data-and-ai/template-mcp-server
-   cd template-mcp-server
+   git clone https://github.com/redhat-data-and-ai/utility-mcp-server
+   cd utility-mcp-server
    ```
 
 3. **Create and activate a virtual environment with uv:**
@@ -297,13 +121,13 @@ template-mcp-server/
 6. **Run the server:**
    ```bash
    # Using the installed console script
-   template-mcp-server
+   utility-mcp-server
 
    # Or directly with Python module
-   python -m template_mcp_server.src.main
+   python -m utility_mcp_server.src.main
 
    # Or using uv to run directly
-   uv run python -m template_mcp_server.src.main
+   uv run python -m utility_mcp_server.src.main
    ```
 
 ### Configuration Options
@@ -328,8 +152,8 @@ The server configuration is managed through environment variables:
 
 2. **Or build manually:**
    ```bash
-   podman build -t template-mcp-server .
-   podman run -p 3000:3000 --env-file .env template-mcp-server
+   podman build -t utility-mcp-server .
+   podman run -p 3000:3000 --env-file .env utility-mcp-server
    ```
 
 ### Verify Installation
@@ -341,10 +165,10 @@ The server configuration is managed through environment variables:
 
 2. **Test MCP tools:**
    ```bash
-   # Test multiply tool via MCP endpoint
+   # List available tools via MCP endpoint
    curl -X POST "http://localhost:3000/mcp" \
         -H "Content-Type: application/json" \
-        -d '{"method": "tools/call", "params": {"name": "multiply_numbers", "arguments": {"a": 5, "b": 3}}}'
+        -d '{"method": "tools/list"}'
    ```
 
 ## How to Test the Code Locally
@@ -363,7 +187,7 @@ The server configuration is managed through environment variables:
 
 ### Running Tests
 
-The project includes a comprehensive test suite with 81+ tests covering unit tests, integration tests, and various edge cases.
+The project includes a comprehensive test suite covering unit tests, integration tests, and various edge cases.
 
 1. **Run all tests:**
    ```bash
@@ -372,7 +196,7 @@ The project includes a comprehensive test suite with 81+ tests covering unit tes
 
 2. **Run tests with coverage reporting:**
    ```bash
-   pytest --cov=template_mcp_server --cov-report=html --cov-report=term
+   pytest --cov=utility_mcp_server --cov-report=html --cov-report=term
    ```
 
 3. **Run tests by category:**
@@ -393,11 +217,9 @@ The project includes a comprehensive test suite with 81+ tests covering unit tes
 4. **Run specific test modules:**
    ```bash
    # Test individual components
-   pytest tests/test_multiply_tool.py -v
-   pytest tests/test_redhat_logo.py -v
-   pytest tests/test_code_review_prompt.py -v
    pytest tests/test_settings.py -v
-   pytest tests/test_mcp_server.py -v
+   pytest tests/test_mcp.py -v
+   pytest tests/test_release_notes_tool.py -v
 
    # Run integration tests
    pytest tests/test_integration.py -v
@@ -431,12 +253,12 @@ The project includes a comprehensive test suite with 81+ tests covering unit tes
 
 2. **Type checking with MyPy:**
    ```bash
-   mypy template_mcp_server/
+   mypy utility_mcp_server/
    ```
 
 3. **Docstring validation:**
    ```bash
-   pydocstyle template_mcp_server/ --convention=google
+   pydocstyle utility_mcp_server/ --convention=google
    ```
 
 4. **Run all pre-commit checks:**
@@ -446,30 +268,18 @@ The project includes a comprehensive test suite with 81+ tests covering unit tes
 
 ### Test Suite Overview
 
-The project includes a comprehensive test suite with the following structure:
-
-| Test Category | Count | Description |
-|---------------|-------|-------------|
-| **Unit Tests** | 71 | Individual component testing with mocking |
-| **Integration Tests** | 10 | End-to-end workflow testing |
-| **Total Tests** | 81+ | Complete test coverage |
+| Test Category | Description |
+|---------------|-------------|
+| **Unit Tests** | Individual component testing with mocking |
+| **Integration Tests** | End-to-end workflow testing |
 
 **Test Files:**
-- `test_multiply_tool.py` - 12 tests covering arithmetic operations, edge cases, error handling
-- `test_redhat_logo.py` - 10 tests covering async file operations, base64 encoding, error scenarios
-- `test_code_review_prompt.py` - 14 tests covering prompt generation, multiple languages, formatting
-- `test_settings.py` - 20 tests covering configuration, environment variables, validation
-- `test_mcp_server.py` - 15 tests covering server initialization, tool registration, error handling
-- `test_integration.py` - 10 tests covering complete workflows and system integration
-
-**Test Features:**
-- ✅ Comprehensive error handling validation
-- ✅ Async function testing support
-- ✅ Mock external dependencies
-- ✅ Environment isolation with fixtures
-- ✅ Performance testing for large data
-- ✅ Concurrent usage simulation
-- ✅ Configuration validation testing
+- `test_settings.py` - Configuration, environment variables, validation
+- `test_mcp.py` - Server initialization, tool registration, error handling
+- `test_release_notes_tool.py` - Release notes generation tool functionality
+- `test_api.py` - API endpoints and health checks
+- `test_main.py` - Main module and server startup
+- `test_integration.py` - Complete workflows and system integration
 
 ### Manual Testing
 
@@ -485,184 +295,58 @@ The project includes a comprehensive test suite with the following structure:
    curl -k https://localhost:3000/health
    ```
 
-## Continuous Integration & Deployment
+## Continuous Integration
 
-This project uses GitHub Actions for automated CI/CD workflows to ensure code quality, security, and reliability.
+GitHub Actions runs automated CI on push and PRs:
 
-### CI/CD Workflows
-
-| Workflow | Trigger | Purpose |
-|----------|---------|---------|
-| **CI** | Push to main, PRs | Run tests, linting, type checking, security scans |
-| **Dependency Updates** | Weekly schedule | Automated dependency updates and security audits |
-
-### CI Pipeline Features
-
-**✅ Code Quality Assurance:**
 - Multi-Python version testing (3.12, 3.13)
-- Comprehensive test suite execution (81+ tests)
-- Code coverage reporting (80%+ requirement)
-- Ruff linting and formatting validation
-- MyPy type checking
-- Docstring validation with pydocstyle
-
-**✅ Security & Compliance:**
-- Bandit security linting
-- Safety dependency vulnerability scanning
-
-**✅ Automation & Maintenance:**
-- Dependabot configuration for automated dependency updates
-- Pre-commit hook automation
-- Weekly security audits
-- Automated PR creation for dependency updates
+- Test suite execution with coverage reporting
+- Ruff linting and MyPy type checking
+- Bandit security scanning
 
 ### Running CI Checks Locally
 
-Before pushing code, run the same checks that CI runs:
-
 ```bash
-# Install development dependencies
-uv pip install -e ".[dev]"
-
 # Run all pre-commit checks
 pre-commit run --all-files
 
 # Run tests with coverage
-pytest --cov=template_mcp_server --cov-fail-under=80
+pytest --cov=utility_mcp_server --cov-fail-under=80
 
 # Run security checks
-bandit -r template_mcp_server/
-safety check
-
-# Build and test container
-docker build -t template-mcp-server .
-docker run --rm template-mcp-server python -c "import template_mcp_server; print('OK')"
+bandit -r utility_mcp_server/
 ```
-
-### Branch Protection
-
-The `main` branch is protected with the following requirements:
-- All CI checks must pass
-- Pull request reviews required
-- Up-to-date branches required
-- No direct pushes to main
 
 ## How to Contribute
 
 ### Development Workflow
 
-1. **Fork and clone:**
+1. Fork and clone the repository
+2. Create a feature branch: `git checkout -b feature/your-feature-name`
+3. Set up development environment:
    ```bash
-   git fork <repository-url>
-   git clone <your-fork-url>
-   cd template-mcp-server
-   ```
-
-2. **Create feature branch:**
-   ```bash
-   git checkout -b feature/your-feature-name
-   ```
-
-3. **Set up development environment:**
-   ```bash
-   uv venv
-   source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+   uv venv && source .venv/bin/activate
    uv pip install -e ".[dev]"
    pre-commit install
    ```
-
-4. **Make changes following our standards**
-
-5. **Run comprehensive testing:**
-   ```bash
-   # Code quality
-   ruff check . --fix
-   ruff format .
-   mypy template_mcp_server/
-
-   # Tests
-   pytest --cov=template_mcp_server
-
-   # Pre-commit validation
-   pre-commit run --all-files
-   ```
-
-6. **Commit and push:**
-   ```bash
-   git add .
-   git commit -m "feat: descriptive commit message"
-   git push origin feature/your-feature-name
-   ```
-
-7. **Create Pull Request**
+4. Make changes and run tests: `pytest --cov=utility_mcp_server`
+5. Run pre-commit checks: `pre-commit run --all-files`
+6. Commit and push, then create a Pull Request
 
 ### Coding Standards
 
-- **Python Style**: Follow PEP 8 (enforced by Ruff)
-- **Type Annotations**: Required for all public functions and methods
-- **Documentation**: Google-style docstrings for all public APIs
-- **Testing**: Write tests for new functionality with pytest
-- **Commits**: Use conventional commit format (`feat:`, `fix:`, `docs:`, etc.)
-- **Error Handling**: Use structured logging and proper exception handling
+- Follow PEP 8 (enforced by Ruff)
+- Type annotations for public functions
+- Google-style docstrings
+- Conventional commit format (`feat:`, `fix:`, `docs:`, etc.)
 
-### Adding New MCP Tools
+### Adding New Tools
 
-1. **Create tool module:**
-   ```python
-   # template_mcp_server/src/tools/your_tool.py
-   async def your_tool_function(param: str) -> dict:
-       """Your tool description.
-
-       Args:
-           param: Parameter description.
-
-       Returns:
-           dict: Result dictionary.
-       """
-       # Implementation here
-       return {"result": "success"}
-   ```
-
-2. **Register in MCP server:**
-   ```python
-   # In template_mcp_server/src/mcp.py
-   from template_mcp_server.src.tools.your_tool import your_tool_function
-
-   def _register_mcp_tools(self) -> None:
-       self.mcp.tool()(your_tool_function)  # Add this line
-   ```
-
-3. **Add tests:**
-   ```python
-   # tests/test_your_tool.py
-   import pytest
-   from template_mcp_server.src.tools.your_tool import your_tool_function
-
-   @pytest.mark.asyncio
-   async def test_your_tool():
-       result = await your_tool_function("test_param")
-       assert result["result"] == "success"
-   ```
-
-4. **Update documentation**
-
-### Adding New Resources
-
-1. **Place assets in:** `template_mcp_server/src/tools/assets/`
-2. **Create resource handler in:** `template_mcp_server/src/tools/`
-3. **Register in:** `template_mcp_server/src/mcp.py`
-4. **Add tests and documentation**
-
-### Code Review Guidelines
-
-- All changes require pull request review
-- Automated checks must pass (tests, linting, type checking)
-- Documentation should be updated for user-facing changes
-- Breaking changes require discussion and versioning consideration
+1. Create a tool module in `utility_mcp_server/src/tools/`
+2. Register the tool in `utility_mcp_server/src/mcp.py` using `self.mcp.tool()(your_function)`
+3. Add tests in `tests/`
+4. Update documentation
 
 ### Getting Help
 
-- **Issues**: Open GitHub issues for bugs or feature requests
-- **Discussions**: Use GitHub Discussions for questions
-- **Documentation**: Check existing docs and code examples
-- **Testing**: Provide minimal reproduction cases for bugs
+Open GitHub issues for bugs or feature requests.

@@ -72,7 +72,7 @@ return {
 
 ## 📋 **Current Assets**
 
-- `redhat.png` - Red Hat logo (accessed by `redhat_logo_tool.py`)
+No assets currently in use. Add your static files here as needed.
 
 ## ✅ **Best Practices**
 

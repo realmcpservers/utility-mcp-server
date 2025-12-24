@@ -5,14 +5,15 @@ Comprehensive testing for MCP server reliability, security, and functionality.
 ## 📁 **Test Structure**
 
 - `conftest.py` - Pytest configuration and shared fixtures
-- `test_tools.py` - All MCP tools testing (core functionality)
+- `test_release_notes_tool.py` - Release notes generation tool tests
 - `test_mcp.py` - MCP server registration and protocol
 - `test_api.py` - FastAPI endpoints and health checks
 - `test_main.py` - Server startup and integration
 - `test_settings.py` - Configuration and environment variables
 - `test_utils.py` - Utility functions and logging
 - `test_basic.py` - Basic functionality and imports
-- `test_container.py` - Container builds and deployment testing
+- `test_oauth_*.py` - OAuth service, handler, and controller tests
+- `test_storage_*.py` - Storage service tests
 
 ## 🚀 **Running Tests**
 
@@ -25,13 +26,13 @@ pytest
 pytest -v
 
 # With coverage report
-pytest --cov=template_mcp_server --cov-report=html
+pytest --cov=utility_mcp_server --cov-report=html
 ```
 
 ### **Specific Test Categories:**
 ```bash
-# Test tools only (most important)
-pytest tests/test_tools.py -v
+# Test release notes tool
+pytest tests/test_release_notes_tool.py -v
 
 # Test MCP integration
 pytest tests/test_mcp.py -v
@@ -39,25 +40,33 @@ pytest tests/test_mcp.py -v
 # Test API endpoints
 pytest tests/test_api.py -v
 
-# Test container builds
-pytest tests/test_container.py -v
+# Test OAuth components
+pytest tests/test_oauth_*.py -v
 ```
 
 ## 🔧 **Test Development**
 
 ### **Adding Tests for New Tools:**
 ```python
-# tests/test_tools.py - Add your tool tests here
+# tests/test_your_tool.py - Create a new test file for your tool
 
-def test_your_new_tool():
-    """Test your domain-specific tool."""
-    # Test successful execution
-    result = your_new_tool("valid_input")
+import asyncio
+from unittest.mock import patch
+import pytest
+
+from utility_mcp_server.src.tools.your_tool import your_tool_function
+
+
+def test_your_new_tool_success():
+    """Test successful tool execution."""
+    result = asyncio.run(your_tool_function("valid_input"))
     assert result["status"] == "success"
     assert "result" in result
 
-    # Test error handling
-    result = your_new_tool("")
+
+def test_your_new_tool_error():
+    """Test error handling."""
+    result = asyncio.run(your_tool_function(""))
     assert result["status"] == "error"
     assert "error" in result
 ```
@@ -111,13 +120,13 @@ def test_your_tool_registration(mcp_server):
 
 ```bash
 # Run with detailed output
-pytest tests/test_tools.py::test_specific_function -v -s
+pytest tests/test_release_notes_tool.py::TestGenerateReleaseNotes -v -s
 
 # Drop into debugger on failure
-pytest tests/test_tools.py --pdb
+pytest tests/test_release_notes_tool.py --pdb
 
 # Show print statements
-pytest tests/test_tools.py -s
+pytest tests/test_release_notes_tool.py -s
 ```
 
 ## 📋 **Pre-Deployment Checklist**

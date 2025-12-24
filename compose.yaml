@@ -1,7 +1,7 @@
 services:
   postgres:
     image: postgres:15-alpine
-    container_name: template-mcp-postgres
+    container_name: utility-mcp-postgres
     environment:
       POSTGRES_DB: postgres
       POSTGRES_USER: postgres
@@ -18,13 +18,13 @@ services:
       retries: 5
       start_period: 30s
     networks:
-      - template-network
+      - utility-network
 
-  template-mcp-server:
+  utility-mcp-server:
     build:
       context: .
       dockerfile: Containerfile
-    container_name: template-mcp-server
+    container_name: utility-mcp-server
     ports:
       - "8080:8080"
     env_file:
@@ -45,12 +45,12 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - template-network
+      - utility-network
 
 volumes:
   postgres_data:
     driver: local
 
 networks:
-  template-network:
+  utility-network:
     driver: bridge

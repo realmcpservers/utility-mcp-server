@@ -56,7 +56,7 @@ Add your tool to `../mcp.py`:
 
 ```python
 # Import your tool
-from template_mcp_server.src.tools.your_tool import your_tool_function
+from utility_mcp_server.src.tools.your_tool import your_tool_function
 
 # Register in _register_mcp_tools()
 self.mcp.tool()(your_tool_function)
@@ -64,16 +64,14 @@ self.mcp.tool()(your_tool_function)
 
 ## 📋 **Current Tools**
 
-- `multiply_tool.py` - Basic arithmetic operations
-- `code_review_tool.py` - Generate code review prompts (converted from prompt)
-- `redhat_logo_tool.py` - Asset retrieval (converted from resource)
+- `release_notes_tool.py` - Generate structured release notes from git commits
 
 ## ✅ **Best Practices**
 
 1. **Consistent Returns**: Always return `Dict[str, Any]` with `status` field
 2. **Error Handling**: Wrap in try/catch, return structured errors
 3. **Input Validation**: Validate all inputs before processing
-4. **Logging**: Use `from template_mcp_server.utils.pylogger import get_python_logger`
+4. **Logging**: Use `from utility_mcp_server.utils.pylogger import get_python_logger`
 5. **Testing**: Add tests to `../../tests/test_tools.py`
 
 ## 🎯 **Agent-Friendly Tips**

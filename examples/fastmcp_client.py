@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
 """MCP Server Demo - Using FastMCP Client.
 
-This example demonstrates how to connect to the running template MCP server
+This example demonstrates how to connect to the running utility Tools MCP server
 using the FastMCP Client and make actual MCP protocol calls.
 """
 
 import asyncio
-import json
 
 import requests
 from fastmcp import Client
 
 
 class FastMCPClient:
-    """Demo client for the template MCP server using FastMCP Client."""
+    """Demo client for the utility Tools MCP server using FastMCP Client."""
 
     def __init__(self, server_url: str):
         """Initialize the MCP client demo.
@@ -26,7 +25,7 @@ class FastMCPClient:
 
         # MCP configuration
         self.config = {
-            "mcpServers": {"template_mcp_server": {"url": f"{server_url}/mcp"}}
+            "mcpServers": {"utility_mcp_server": {"url": f"{server_url}/mcp"}}
         }
 
     def check_server_health(self):
@@ -61,63 +60,12 @@ class FastMCPClient:
                 print(f"   - {tool.name}: {tool.description}")
                 print(f"     Arguments: {tool.inputSchema}")
 
-            # Test multiply tool
-            print("\n🔧 Testing multiply_numbers tool:")
-            result = await client.call_tool("multiply_numbers", {"a": 15, "b": 7})
-            print(f"   Result: {result}")
-
         except Exception as e:
             print(f"   Error accessing tools: {e}")
 
-    async def demonstrate_resources(self, client):
-        """Demonstrate the available resources using actual MCP calls."""
-        print("\n" + "=" * 60)
-        print("Available MCP Resources")
-        print("=" * 60)
-
-        try:
-            # List available resources
-            resources = await client.list_resources()
-            print(f"Found {len(resources)} resource(s):")
-            for resource in resources:
-                print(f"   - {resource.name}: {resource.description}")
-                print(f"     URI: {resource.uri}")
-
-            # Test Red Hat logo resource
-            print("\n📁 Testing Red Hat logo resource:")
-            result = await client.read_resource("resource://redhat-logo")
-            print(f"   Result: {json.loads(result[0].text)['text'][:100]}")
-
-        except Exception as e:
-            print(f"   Error accessing resources: {e}")
-
-    async def demonstrate_prompts(self, client):
-        """Demonstrate the available prompts using actual MCP calls."""
-        print("\n" + "=" * 60)
-        print("Available MCP Prompts")
-        print("=" * 60)
-
-        try:
-            # List available prompts
-            prompts = await client.list_prompts()
-            print(f"Found {len(prompts)} prompt(s):")
-            for prompt in prompts:
-                print(f"   - {prompt.name}: {prompt.description}")
-
-            # Test code review prompt
-            print("\n💬 Testing code review prompt:")
-            result = await client.get_prompt(
-                "get_code_review_prompt",
-                {"code": "def add(a, b): return a + b", "language": "python"},
-            )
-            print(f"   Result: {result}")
-
-        except Exception as e:
-            print(f"   Error accessing prompts: {e}")
-
     async def run_demo(self):
         """Run the complete demo using FastMCP Client."""
-        print("Template MCP Server Demo with FastMCP Client")
+        print("Utility Tools MCP Server Demo with FastMCP Client")
         print("=" * 60)
 
         # Check server health
@@ -134,14 +82,10 @@ class FastMCPClient:
 
                 # Demonstrate capabilities
                 await self.demonstrate_tools(client)
-                await self.demonstrate_resources(client)
-                await self.demonstrate_prompts(client)
 
                 print("\n✅ Demo completed successfully!")
                 print("\nThis demonstrates actual MCP protocol calls for:")
-                print("- Tools for mathematical operations")
-                print("- Resources for file and asset access")
-                print("- Prompts for code review and analysis")
+                print("- Tools discovery and listing")
 
         except Exception as e:
             print(f"❌ Error during demo: {e}")
@@ -153,7 +97,7 @@ async def main():
     demo = FastMCPClient(server_url="http://0.0.0.0:8080")
 
     # Test MCP server deployed on openshift
-    # demo = FastMCPClient(server_url="https://template-mcp-server.apps.int.spoke.preprod.us-west-2.aws.paas.redhat.com")
+    # demo = FastMCPClient(server_url="https://utility-mcp-server.apps.int.spoke.preprod.us-west-2.aws.paas.redhat.com")
     await demo.run_demo()
 
 

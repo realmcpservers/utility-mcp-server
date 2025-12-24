@@ -63,14 +63,11 @@ server_url = "http://localhost:3000"           # Local development
 **Update the examples with your tools:**
 
 ```python
-# Replace template tool calls with your domain tools
-# Instead of:
-result = await client.call_tool("multiply_numbers", {"a": 5, "b": 3})
-
 # Use your domain tools:
-result = await client.call_tool("execute_domain_query", {
-    "query_type": "performance_analysis",
-    "parameters": {"quarter": "Q3", "region": "EMEA"}
+result = await client.call_tool("generate_release_notes", {
+    "version": "v1.0.0",
+    "previous_version": "v0.9.0",
+    "repo_url": "https://github.com/org/repo"
 })
 ```
 

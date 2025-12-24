@@ -4,7 +4,7 @@ from typing import Optional, Union
 
 from pydantic import BaseModel, Field
 
-from template_mcp_server.src.settings import settings
+from utility_mcp_server.src.settings import settings
 
 
 class TokenRequestBase(BaseModel):
