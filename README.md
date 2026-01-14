@@ -1,5 +1,6 @@
 # Utility MCP Server
 
+[![PyPI](https://img.shields.io/pypi/v/utility-mcp-server.svg)](https://pypi.org/project/utility-mcp-server/)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12,3.13-blue.svg)](https://www.python.org/downloads/)
 [![Tests](https://github.com/redhat-data-and-ai/utility-mcp-server/actions/workflows/test.yml/badge.svg)](https://github.com/redhat-data-and-ai/utility-mcp-server/actions/workflows/ci.yml)
 [![Coverage](https://codecov.io/gh/redhat-data-and-ai/utility-mcp-server/branch/main/graph/badge.svg)](https://codecov.io/gh/redhat-data-and-ai/utility-mcp-server)
@@ -64,7 +65,144 @@ utility-mcp-server/
 
 The `generate_release_notes` tool automatically creates comprehensive release notes from git commits, categorizing changes into features, enhancements, bug fixes, and breaking changes. See [USE_CASES.md](USE_CASES.md) for detailed use cases and integration scenarios.
 
-## How to Run the Code Locally
+## Installation
+
+### From PyPI (Recommended)
+
+Install the package directly from PyPI:
+
+```bash
+# Using pip
+pip install utility-mcp-server
+
+# Using uv (recommended)
+uv pip install utility-mcp-server
+```
+
+### From Source
+
+For development or to get the latest changes:
+
+```bash
+git clone https://github.com/redhat-data-and-ai/utility-mcp-server
+cd utility-mcp-server
+uv pip install -e .
+```
+
+## Using with Cursor IDE
+
+The MCP server integrates with Cursor IDE using the STDIO transport protocol.
+
+### Quick Setup
+
+1. **Install the package:**
+   ```bash
+   pip install utility-mcp-server
+   ```
+
+2. **Configure Cursor:**
+   - Open Cursor Settings (`Cmd+,` on Mac / `Ctrl+,` on Windows/Linux)
+   - Navigate to `Tools & Integrations` → `MCP Tools`
+   - Click `Add MCP Server` and add the following configuration:
+
+   ```json
+   {
+     "mcpServers": {
+       "utility-mcp-server": {
+         "command": "utility-mcp-server-stdio",
+         "args": []
+       }
+     }
+   }
+   ```
+
+3. **Restart Cursor** to load the MCP server
+
+### Alternative Configuration (if command not in PATH)
+
+If you encounter `spawn utility-mcp-server-stdio ENOENT` error:
+
+```json
+{
+  "mcpServers": {
+    "utility-mcp-server": {
+      "command": "python",
+      "args": ["-m", "utility_mcp_server.src.stdio_main"]
+    }
+  }
+}
+```
+
+Or with a virtual environment:
+
+```json
+{
+  "mcpServers": {
+    "utility-mcp-server": {
+      "command": "/path/to/your/venv/bin/python",
+      "args": ["-m", "utility_mcp_server.src.stdio_main"]
+    }
+  }
+}
+```
+
+For detailed setup instructions and troubleshooting, see [CURSOR_SETUP.md](CURSOR_SETUP.md).
+
+## Using with Claude Desktop
+
+The MCP server can also be used with Claude Desktop application.
+
+### Setup
+
+1. **Install the package:**
+   ```bash
+   pip install utility-mcp-server
+   ```
+
+2. **Locate the Claude Desktop config file:**
+   - **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
+   - **Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
+   - **Linux**: `~/.config/Claude/claude_desktop_config.json`
+
+3. **Add the MCP server configuration:**
+
+   ```json
+   {
+     "mcpServers": {
+       "utility-mcp-server": {
+         "command": "utility-mcp-server-stdio",
+         "args": []
+       }
+     }
+   }
+   ```
+
+   Or if the command is not in your PATH:
+
+   ```json
+   {
+     "mcpServers": {
+       "utility-mcp-server": {
+         "command": "python",
+         "args": ["-m", "utility_mcp_server.src.stdio_main"]
+       }
+     }
+   }
+   ```
+
+4. **Restart Claude Desktop** to load the MCP server
+
+### Using the Release Notes Tool
+
+Once configured, you can use the `generate_release_notes` tool in your conversations:
+
+> "Generate release notes for version v1.0.0 comparing with v0.9.0 for the repository at /path/to/repo"
+
+The tool will analyze git commits between the specified tags and generate structured release notes with categorized changes.
+
+## Running as HTTP Server
+
+For development, testing, or integration with other tools, you can run the MCP server as an HTTP service.
 
 ### Prerequisites
 
@@ -130,9 +268,9 @@ The `generate_release_notes` tool automatically creates comprehensive release no
    uv run python -m utility_mcp_server.src.main
    ```
 
-### Configuration Options
+### HTTP Server Configuration
 
-The server configuration is managed through environment variables:
+The HTTP server configuration is managed through environment variables:
 
 | Variable | Default | Description |
 |----------|---------|-------------|
