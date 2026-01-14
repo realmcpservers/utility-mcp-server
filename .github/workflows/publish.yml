@@ -9,11 +9,6 @@ jobs:
   publish:
     name: Build and Publish to PyPI
     runs-on: ubuntu-latest
-    environment:
-      name: pypi
-      url: https://pypi.org/project/utility-mcp-server/
-    permissions:
-      id-token: write
 
     steps:
       - name: Checkout code
@@ -44,3 +39,6 @@ jobs:
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          user: __token__
+          password: ${{ secrets.PYPI_TOKEN }}
