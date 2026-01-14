@@ -7,7 +7,7 @@ packages = ["utility_mcp_server"]
 
 [project]
 name = "utility-mcp-server"
-version = "0.1.0"
+version = "0.1.1"
 description = "A utility Model Context Protocol (MCP) server"
 readme = "README.md"
 license = {text = "Apache-2.0"}
