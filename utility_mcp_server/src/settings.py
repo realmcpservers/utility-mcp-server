@@ -118,6 +118,22 @@ class Settings(BaseSettings):
             "example": ["*"],
         },
     )
+    CORS_EXPOSE_HEADERS: List[str] = Field(
+        default=["mcp-session-id"],
+        json_schema_extra={
+            "env": "CORS_EXPOSE_HEADERS",
+            "description": "Headers exposed to browser clients in CORS responses. Must include mcp-session-id for MCP session tracking.",
+            "example": ["mcp-session-id"],
+        },
+    )
+    STATELESS_HTTP: bool = Field(
+        default=False,
+        json_schema_extra={
+            "env": "STATELESS_HTTP",
+            "description": "Run FastMCP in stateless HTTP mode (no session tracking). Recommended for Cursor and load-balanced deployments.",
+            "example": True,
+        },
+    )
     SSO_CLIENT_ID: str = Field(
         default="",
         json_schema_extra={

@@ -30,8 +30,9 @@ class UtilityToolsMCPServer:
     def __init__(self):
         """Initialize the MCP server with tools following tools-first architecture."""
         try:
-            # Initialize FastMCP server
-            self.mcp = FastMCP("utilitytools")
+            # stateless_http avoids "Missing session_id in hook input" errors
+            # when clients (e.g. Cursor) don't maintain mcp-session-id across requests.
+            self.mcp = FastMCP("utilitytools", stateless_http=settings.STATELESS_HTTP)
 
             # Force reconfigure all loggers after FastMCP initialization to ensure structured logging
             force_reconfigure_all_loggers(settings.PYTHON_LOG_LEVEL)
