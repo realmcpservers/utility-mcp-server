@@ -2,6 +2,8 @@
 
 This tool provides functionality to generate release notes from git commits
 or tags in a structured markdown format similar to Feast release notes.
+
+Supports both local and remote repositories (GitHub, GitLab).
 """
 
 import re
@@ -9,6 +11,7 @@ import subprocess
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
+from utility_mcp_server.src.tools.git_providers import get_git_provider
 from utility_mcp_server.utils.pylogger import get_python_logger
 
 logger = get_python_logger()
@@ -350,35 +353,45 @@ async def generate_release_notes(
     previous_version: Optional[str] = None,
     repo_path: Optional[str] = None,
     repo_url: Optional[str] = None,
+    github_token: Optional[str] = None,
+    gitlab_token: Optional[str] = None,
+    return_raw_data: bool = False,
     release_date: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Generate release notes from git commits between tags.
 
     TOOL_NAME=generate_release_notes
     DISPLAY_NAME=Release Notes Generator
-    USECASE=Generate structured release notes from git commits or tags
-    INSTRUCTIONS=1. Provide version tag, 2. Optionally provide previous version tag, 3. Receive formatted release notes
-    INPUT_DESCRIPTION=version (string): current version tag, previous_version (string, optional): previous version tag, repo_path (string, optional): path to git repo, repo_url (string, optional): repository URL for links, release_date (string, optional): release date in YYYY-MM-DD format
-    OUTPUT_DESCRIPTION=Dictionary with status, release_notes markdown content, and statistics
-    EXAMPLES=generate_release_notes("v0.50.0", "v0.49.0", repo_url="https://github.com/org/repo")
-    PREREQUISITES=Git repository with tags
+    USECASE=Generate structured release notes from git commits or tags (local or remote)
+    INSTRUCTIONS=1. Provide version tag, 2. Optionally provide previous version tag and repo_url for remote access, 3. Set return_raw_data=True to get data for AI processing
+    INPUT_DESCRIPTION=version (string): current version tag, previous_version (string, optional): previous version tag, repo_path (string, optional): path to local git repo, repo_url (string, optional): repository URL for remote access (GitHub/GitLab), github_token (string, optional): GitHub API token, gitlab_token (string, optional): GitLab API token, return_raw_data (boolean, optional): return raw data for AI categorization instead of formatted notes, release_date (string, optional): release date in YYYY-MM-DD format
+    OUTPUT_DESCRIPTION=If return_raw_data=True: Dictionary with raw commit data for AI processing. Otherwise: Dictionary with formatted release_notes markdown and statistics
+    EXAMPLES=generate_release_notes("v0.50.0", "v0.49.0", repo_url="https://github.com/org/repo", return_raw_data=True)
+    PREREQUISITES=Git repository with tags (local or remote)
     RELATED_TOOLS=None - standalone release notes generation
 
-    I/O-bound operation - uses async def for potential future API calls.
+    I/O-bound operation - uses async def for API calls.
 
     Generates structured release notes in markdown format from git commits
-    between two tags, categorizing them into features, bug fixes, breaking
-    changes, etc.
+    between two tags. Supports both local repositories and remote (GitHub, GitLab)
+    via APIs (no cloning required).
+
+    Can return either formatted release notes or raw commit data for AI-powered
+    categorization by the calling agent.
 
     Args:
         version: Current version tag (e.g., "v0.50.0")
         previous_version: Previous version tag (e.g., "v0.49.0")
-        repo_path: Path to git repository (None for current directory)
-        repo_url: Repository URL for generating PR/commit links
+        repo_path: Path to local git repository (for local repos)
+        repo_url: Repository URL for remote access (e.g., "https://github.com/owner/repo")
+        github_token: GitHub API token (optional, increases rate limits)
+        gitlab_token: GitLab API token (optional, for private repos)
+        return_raw_data: If True, return raw commit data for AI processing instead of formatted notes
         release_date: Release date in YYYY-MM-DD format (None for today)
 
     Returns:
-        Dict[str, Any]: Dictionary containing release notes markdown and metadata
+        Dict[str, Any]: If return_raw_data=True, returns raw data structure for AI agent.
+                       Otherwise returns dictionary with formatted release notes and statistics.
     """
     try:
         if not version:
@@ -389,10 +402,52 @@ async def generate_release_notes(
 
         logger.info(f"Generating release notes for version {version}")
 
-        commits = _get_commits_between_tags(previous_version, version, repo_path)
+        # Use git provider abstraction for remote or local access
+        provider = get_git_provider(
+            repo_url=repo_url,
+            repo_path=repo_path,
+            github_token=github_token,
+            gitlab_token=gitlab_token,
+        )
+
+        commits = provider.fetch_commits(previous_version, version)
 
         if not commits:
             logger.warning(f"No commits found between {previous_version} and {version}")
+            return {
+                "status": "error",
+                "error": f"No commits found between {previous_version or 'beginning'} and {version}",
+                "message": "No commits to generate release notes from",
+            }
+
+        # If raw data requested, return structured data for AI agent
+        if return_raw_data:
+            compare_url = ""
+            if previous_version and hasattr(provider, 'get_compare_url'):
+                try:
+                    compare_url = provider.get_compare_url(previous_version, version)
+                except Exception:
+                    pass
+
+            logger.info(f"Returning raw data for {len(commits)} commits")
+            return {
+                "status": "success",
+                "operation": "fetch_commits",
+                "data": {
+                    "version": version,
+                    "previous_version": previous_version,
+                    "release_date": release_date,
+                    "repo_url": repo_url,
+                    "compare_url": compare_url,
+                    "commits": commits,
+                    "commit_count": len(commits),
+                    "metadata": {
+                        "provider": provider.__class__.__name__,
+                        "fetched_at": datetime.now().isoformat(),
+                    }
+                },
+                "message": f"Successfully fetched {len(commits)} commits for AI processing",
+            }
 
         features: List[Dict[str, str]] = []
         breaking_changes: List[Dict[str, str]] = []
