@@ -144,9 +144,7 @@ class GitHubProvider(GitProvider):
             if not self._validate_tag(from_tag):
                 raise ValueError(f"Tag '{from_tag}' does not exist in repository")
 
-            logger.info(
-                f"Fetching commits from GitHub: {from_tag} to {to_tag}"
-            )
+            logger.info(f"Fetching commits from GitHub: {from_tag} to {to_tag}")
 
             comparison = self.repo.compare(from_tag, to_tag)
 
@@ -315,9 +313,7 @@ class GitLabProvider(GitProvider):
             if not self._validate_tag(from_tag):
                 raise ValueError(f"Tag '{from_tag}' does not exist in repository")
 
-            logger.info(
-                f"Fetching commits from GitLab: {from_tag} to {to_tag}"
-            )
+            logger.info(f"Fetching commits from GitLab: {from_tag} to {to_tag}")
 
             # Get commits between tags
             comparison = self.project.repository_compare(from_tag, to_tag)
@@ -330,9 +326,7 @@ class GitLabProvider(GitProvider):
                         "message": commit["message"],
                         "author": commit["author_name"],
                         "date": commit["created_at"][:10],  # YYYY-MM-DD
-                        "pr_number": self._extract_mr_from_message(
-                            commit["message"]
-                        ),
+                        "pr_number": self._extract_mr_from_message(commit["message"]),
                     }
                 )
 
@@ -429,7 +423,9 @@ class LocalGitProvider(GitProvider):
                 check=True,
             )
 
-            tags = [tag.strip() for tag in result.stdout.strip().split("\n") if tag.strip()]
+            tags = [
+                tag.strip() for tag in result.stdout.strip().split("\n") if tag.strip()
+            ]
 
             # Find current tag index
             try:
@@ -469,9 +465,7 @@ class LocalGitProvider(GitProvider):
             if not self._validate_tag(from_tag):
                 raise ValueError(f"Tag '{from_tag}' does not exist in repository")
 
-            logger.info(
-                f"Fetching commits from local repo: {from_tag} to {to_tag}"
-            )
+            logger.info(f"Fetching commits from local repo: {from_tag} to {to_tag}")
 
             range_spec = f"{from_tag}..{to_tag}"
 

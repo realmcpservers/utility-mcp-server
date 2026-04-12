@@ -22,23 +22,25 @@ class TestGenerateReleaseNotes:
                 "message": "feat: add new feature",
                 "author": "John Doe",
                 "date": "2024-01-01",
-                "pr_number": "123"
+                "pr_number": "123",
             },
             {
                 "hash": "def456",
                 "message": "fix: bug fix",
                 "author": "Jane Smith",
                 "date": "2024-01-02",
-                "pr_number": "124"
-            }
+                "pr_number": "124",
+            },
         ]
-        mock_provider.get_compare_url.return_value = "https://github.com/owner/repo/compare/v0.9.0...v1.0.0"
+        mock_provider.get_compare_url.return_value = (
+            "https://github.com/owner/repo/compare/v0.9.0...v1.0.0"
+        )
         mock_get_provider.return_value = mock_provider
 
         result = await generate_release_notes(
             version="v1.0.0",
             previous_version="v0.9.0",
-            repo_url="https://github.com/owner/repo"
+            repo_url="https://github.com/owner/repo",
         )
 
         assert result["status"] == "success"
@@ -63,8 +65,7 @@ class TestGenerateReleaseNotes:
     async def test_generate_release_notes_no_version(self, mock_get_provider):
         """Test error when version is not provided."""
         result = await generate_release_notes(
-            version="",
-            repo_url="https://github.com/owner/repo"
+            version="", repo_url="https://github.com/owner/repo"
         )
 
         assert result["status"] == "error"
@@ -81,7 +82,7 @@ class TestGenerateReleaseNotes:
         result = await generate_release_notes(
             version="v1.0.0",
             previous_version="v0.9.0",
-            repo_url="https://github.com/owner/repo"
+            repo_url="https://github.com/owner/repo",
         )
 
         assert result["status"] == "error"
@@ -99,17 +100,19 @@ class TestGenerateReleaseNotes:
                 "message": "feat: GitHub feature",
                 "author": "Author",
                 "date": "2024-01-01",
-                "pr_number": "42"
+                "pr_number": "42",
             }
         ]
-        mock_provider.get_compare_url.return_value = "https://github.com/owner/repo/compare/v0.9.0...v1.0.0"
+        mock_provider.get_compare_url.return_value = (
+            "https://github.com/owner/repo/compare/v0.9.0...v1.0.0"
+        )
         mock_get_provider.return_value = mock_provider
 
         result = await generate_release_notes(
             version="v1.0.0",
             previous_version="v0.9.0",
             repo_url="https://github.com/owner/repo",
-            github_token="test_token"
+            github_token="test_token",
         )
 
         assert result["status"] == "success"
@@ -118,7 +121,7 @@ class TestGenerateReleaseNotes:
             repo_url="https://github.com/owner/repo",
             repo_path=None,
             github_token="test_token",
-            gitlab_token=None
+            gitlab_token=None,
         )
 
     @pytest.mark.asyncio
@@ -133,17 +136,19 @@ class TestGenerateReleaseNotes:
                 "message": "feat: GitLab feature",
                 "author": "Author",
                 "date": "2024-01-01",
-                "pr_number": "21"
+                "pr_number": "21",
             }
         ]
-        mock_provider.get_compare_url.return_value = "https://gitlab.com/owner/repo/-/compare/v0.9.0...v1.0.0"
+        mock_provider.get_compare_url.return_value = (
+            "https://gitlab.com/owner/repo/-/compare/v0.9.0...v1.0.0"
+        )
         mock_get_provider.return_value = mock_provider
 
         result = await generate_release_notes(
             version="v1.0.0",
             previous_version="v0.9.0",
             repo_url="https://gitlab.com/owner/repo",
-            gitlab_token="test_token"
+            gitlab_token="test_token",
         )
 
         assert result["status"] == "success"
@@ -152,7 +157,7 @@ class TestGenerateReleaseNotes:
             repo_url="https://gitlab.com/owner/repo",
             repo_path=None,
             github_token=None,
-            gitlab_token="test_token"
+            gitlab_token="test_token",
         )
 
     @pytest.mark.asyncio
@@ -167,16 +172,14 @@ class TestGenerateReleaseNotes:
                 "message": "feat: local feature",
                 "author": "Author",
                 "date": "2024-01-01",
-                "pr_number": "Not Found"
+                "pr_number": "Not Found",
             }
         ]
         mock_provider.get_compare_url.return_value = ""
         mock_get_provider.return_value = mock_provider
 
         result = await generate_release_notes(
-            version="v1.0.0",
-            previous_version="v0.9.0",
-            repo_path="/path/to/repo"
+            version="v1.0.0", previous_version="v0.9.0", repo_path="/path/to/repo"
         )
 
         assert result["status"] == "success"
@@ -185,12 +188,14 @@ class TestGenerateReleaseNotes:
             repo_url=None,
             repo_path="/path/to/repo",
             github_token=None,
-            gitlab_token=None
+            gitlab_token=None,
         )
 
     @pytest.mark.asyncio
     @patch("utility_mcp_server.src.tools.release_notes_tool.get_git_provider")
-    async def test_generate_release_notes_auto_previous_version(self, mock_get_provider):
+    async def test_generate_release_notes_auto_previous_version(
+        self, mock_get_provider
+    ):
         """Test auto-detection of previous version."""
         mock_provider = Mock()
         mock_provider.__class__.__name__ = "GitHubProvider"
@@ -200,14 +205,13 @@ class TestGenerateReleaseNotes:
                 "message": "feat: feature",
                 "author": "Author",
                 "date": "2024-01-01",
-                "pr_number": "123"
+                "pr_number": "123",
             }
         ]
         mock_get_provider.return_value = mock_provider
 
         result = await generate_release_notes(
-            version="v1.0.0",
-            repo_url="https://github.com/owner/repo"
+            version="v1.0.0", repo_url="https://github.com/owner/repo"
         )
 
         assert result["status"] == "success"
@@ -227,7 +231,7 @@ class TestGenerateReleaseNotes:
                 "message": "feat: feature",
                 "author": "Author",
                 "date": "2024-01-01",
-                "pr_number": "123"
+                "pr_number": "123",
             }
         ]
         mock_get_provider.return_value = mock_provider
@@ -236,7 +240,7 @@ class TestGenerateReleaseNotes:
             version="v1.0.0",
             previous_version="v0.9.0",
             repo_url="https://github.com/owner/repo",
-            release_date="2024-12-25"
+            release_date="2024-12-25",
         )
 
         assert result["status"] == "success"
@@ -249,8 +253,7 @@ class TestGenerateReleaseNotes:
         mock_get_provider.side_effect = Exception("Provider initialization failed")
 
         result = await generate_release_notes(
-            version="v1.0.0",
-            repo_url="https://github.com/owner/repo"
+            version="v1.0.0", repo_url="https://github.com/owner/repo"
         )
 
         assert result["status"] == "error"

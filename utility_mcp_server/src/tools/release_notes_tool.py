@@ -130,7 +130,7 @@ async def generate_release_notes(
 
         # Get compare URL if available
         compare_url = ""
-        if hasattr(provider, 'get_compare_url'):
+        if hasattr(provider, "get_compare_url"):
             try:
                 # If previous_version was auto-detected, extract it from first commit metadata
                 actual_from_tag = previous_version
@@ -159,14 +159,14 @@ async def generate_release_notes(
                 "metadata": {
                     "provider": provider.__class__.__name__,
                     "fetched_at": datetime.now().isoformat(),
-                }
+                },
             },
             "ai_instructions": {
                 "role": "release_notes_categorizer",
                 "task": "Analyze the provided commits and create intelligent, context-aware release notes with dynamic categorization",
                 "architecture": {
                     "tool_responsibility": "Fetch raw commit data from git repositories (GitHub, GitLab, or local)",
-                    "ai_responsibility": "Analyze commits, create dynamic categories, format professional release notes"
+                    "ai_responsibility": "Analyze commits, create dynamic categories, format professional release notes",
                 },
                 "guidelines": [
                     "Create dynamic categories based on actual changes (not predefined templates)",
@@ -174,21 +174,21 @@ async def generate_release_notes(
                     "Understand context beyond pattern matching (e.g., 'refactor auth' might be a breaking change)",
                     "Highlight important changes: breaking changes, security fixes, critical bugs",
                     "Analyze ALL commits regardless of conventional commit format",
-                    "Explain your categorization choices to help users understand the release narrative"
+                    "Explain your categorization choices to help users understand the release narrative",
                 ],
                 "categorization_strategy": {
                     "step1": "Read all commits first to understand the release scope",
                     "step2": "Identify major themes: What are the key areas of change?",
                     "step3": "Create relevant categories that reflect actual changes",
                     "step4": "Group intelligently: Related commits go together even if messages differ",
-                    "step5": "Prioritize: Breaking changes and security updates come first"
+                    "step5": "Prioritize: Breaking changes and security updates come first",
                 },
                 "suggested_sections": {
                     "always_consider": [
                         "⚠️ Breaking Changes (highest priority, always show first if any exist)",
                         "🔒 Security Updates (critical security fixes)",
                         "🎉 New Features (grouped by theme/component)",
-                        "🐛 Bug Fixes (separate Critical from Minor)"
+                        "🐛 Bug Fixes (separate Critical from Minor)",
                     ],
                     "conditionally_add": [
                         "⚡ Performance Improvements (if multiple performance-related commits)",
@@ -198,9 +198,9 @@ async def generate_release_notes(
                         "🌍 Internationalization (if i18n work)",
                         "🧪 Testing (if major test additions)",
                         "🎨 UI/UX (if interface improvements)",
-                        "🔄 Refactoring (if major code restructuring)"
+                        "🔄 Refactoring (if major code restructuring)",
                     ],
-                    "note": "Don't force commits into categories - create sections that make sense for THIS release"
+                    "note": "Don't force commits into categories - create sections that make sense for THIS release",
                 },
                 "output_format": {
                     "format": "markdown",
@@ -216,11 +216,11 @@ async def generate_release_notes(
                         "## 📊 Release Statistics",
                         "- Total Commits: {commit_count}",
                         "- Contributors: {contributor_count}",
-                        "- Other relevant stats..."
+                        "- Other relevant stats...",
                     ],
                     "pr_links": "Use [#{pr_number}]({repo_url}/pull/{pr_number}) for GitHub or [!{mr_number}]({repo_url}/-/merge_requests/{mr_number}) for GitLab",
                     "commit_links": "Use [{short_hash}]({repo_url}/commit/{full_hash})",
-                    "handle_not_found": "If pr_number is 'Not Found', reference commit hash instead"
+                    "handle_not_found": "If pr_number is 'Not Found', reference commit hash instead",
                 },
                 "context_understanding": {
                     "examples": [
@@ -228,22 +228,22 @@ async def generate_release_notes(
                             "commit": "refactor: rewrite authentication system",
                             "appears_to_be": "Enhancement/Refactoring",
                             "might_actually_be": "Breaking Change if API changes",
-                            "action": "Read full commit message for context, check if it mentions breaking changes or API changes"
+                            "action": "Read full commit message for context, check if it mentions breaking changes or API changes",
                         },
                         {
                             "commit": "update: dependencies",
                             "appears_to_be": "Chore/Maintenance",
                             "might_actually_be": "Security Update if fixing CVEs",
-                            "action": "Check if commit mentions security, CVE, vulnerability"
+                            "action": "Check if commit mentions security, CVE, vulnerability",
                         },
                         {
                             "commit": "improve: performance",
                             "appears_to_be": "Enhancement",
                             "might_actually_be": "Critical Fix if resolving timeouts/crashes",
-                            "action": "Look for context about severity in commit body"
-                        }
+                            "action": "Look for context about severity in commit body",
+                        },
                     ],
-                    "tip": "Always read the full commit message (not just first line) for context"
+                    "tip": "Always read the full commit message (not just first line) for context",
                 },
                 "best_practices": [
                     "Lead with impact: Breaking changes and security updates come first",
@@ -251,8 +251,8 @@ async def generate_release_notes(
                     "Provide context: Explain WHY categories exist, what they mean to users",
                     "Be comprehensive: Don't skip commits that don't fit conventional formats",
                     "Be concise: Users want to understand changes quickly",
-                    "Link to details: Use PR/MR numbers and commit links for more context"
-                ]
+                    "Link to details: Use PR/MR numbers and commit links for more context",
+                ],
             },
             "message": f"Successfully fetched {len(commits)} commits for AI processing",
         }

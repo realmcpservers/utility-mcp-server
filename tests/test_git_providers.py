@@ -14,7 +14,7 @@ from utility_mcp_server.src.tools.git_providers import (
 class TestGitHubProvider:
     """Tests for GitHubProvider class."""
 
-    @patch("utility_mcp_server.src.tools.git_providers.Github")
+    @patch("github.Github")
     def test_init_with_token(self, mock_github_class):
         """Test initialization with GitHub token."""
         mock_repo = Mock()
@@ -22,17 +22,14 @@ class TestGitHubProvider:
         mock_github.get_repo.return_value = mock_repo
         mock_github_class.return_value = mock_github
 
-        provider = GitHubProvider(
-            "https://github.com/owner/repo",
-            token="test_token"
-        )
+        provider = GitHubProvider("https://github.com/owner/repo", token="test_token")
 
         assert provider.owner == "owner"
         assert provider.repo_name == "repo"
         assert provider.repo_url == "https://github.com/owner/repo"
         mock_github_class.assert_called_once_with("test_token")
 
-    @patch("utility_mcp_server.src.tools.git_providers.Github")
+    @patch("github.Github")
     def test_validate_tag_exists(self, mock_github_class):
         """Test tag validation for existing tag."""
         mock_repo = Mock()
@@ -46,7 +43,7 @@ class TestGitHubProvider:
         assert provider._validate_tag("v1.0.0") is True
         mock_repo.get_git_ref.assert_called_with("tags/v1.0.0")
 
-    @patch("utility_mcp_server.src.tools.git_providers.Github")
+    @patch("github.Github")
     def test_validate_tag_not_exists(self, mock_github_class):
         """Test tag validation for non-existing tag."""
         mock_repo = Mock()
@@ -59,7 +56,7 @@ class TestGitHubProvider:
 
         assert provider._validate_tag("v1.0.0") is False
 
-    @patch("utility_mcp_server.src.tools.git_providers.Github")
+    @patch("github.Github")
     def test_get_previous_tag(self, mock_github_class):
         """Test auto-detection of previous tag."""
         # Mock tags
@@ -81,7 +78,7 @@ class TestGitHubProvider:
         prev_tag = provider._get_previous_tag("v1.0.0")
         assert prev_tag == "v0.9.0"
 
-    @patch("utility_mcp_server.src.tools.git_providers.Github")
+    @patch("github.Github")
     def test_extract_pr_from_message(self, mock_github_class):
         """Test PR number extraction from commit message."""
         mock_repo = Mock()
@@ -97,7 +94,7 @@ class TestGitHubProvider:
         assert provider._extract_pr_from_message("PR #789: fix bug") == "789"
         assert provider._extract_pr_from_message("feat: no PR here") == "Not Found"
 
-    @patch("utility_mcp_server.src.tools.git_providers.Github")
+    @patch("github.Github")
     def test_get_compare_url(self, mock_github_class):
         """Test compare URL generation."""
         mock_repo = Mock()
@@ -114,7 +111,7 @@ class TestGitHubProvider:
 class TestGitLabProvider:
     """Tests for GitLabProvider class."""
 
-    @patch("utility_mcp_server.src.tools.git_providers.gitlab.Gitlab")
+    @patch("gitlab.Gitlab")
     def test_init_with_token(self, mock_gitlab_class):
         """Test initialization with GitLab token."""
         mock_project = Mock()
@@ -122,19 +119,15 @@ class TestGitLabProvider:
         mock_gitlab.projects.get.return_value = mock_project
         mock_gitlab_class.return_value = mock_gitlab
 
-        provider = GitLabProvider(
-            "https://gitlab.com/owner/repo",
-            token="test_token"
-        )
+        provider = GitLabProvider("https://gitlab.com/owner/repo", token="test_token")
 
         assert provider.gitlab_url == "https://gitlab.com"
         assert provider.project_path == "owner/repo"
         mock_gitlab_class.assert_called_once_with(
-            "https://gitlab.com",
-            private_token="test_token"
+            "https://gitlab.com", private_token="test_token"
         )
 
-    @patch("utility_mcp_server.src.tools.git_providers.gitlab.Gitlab")
+    @patch("gitlab.Gitlab")
     def test_validate_tag_exists(self, mock_gitlab_class):
         """Test tag validation for existing tag."""
         mock_tag = Mock()
@@ -149,7 +142,7 @@ class TestGitLabProvider:
         assert provider._validate_tag("v1.0.0") is True
         mock_project.tags.get.assert_called_with("v1.0.0")
 
-    @patch("utility_mcp_server.src.tools.git_providers.gitlab.Gitlab")
+    @patch("gitlab.Gitlab")
     def test_extract_mr_from_message(self, mock_gitlab_class):
         """Test MR number extraction from commit message."""
         mock_project = Mock()
@@ -165,7 +158,7 @@ class TestGitLabProvider:
         assert provider._extract_mr_from_message("MR !789: fix bug") == "789"
         assert provider._extract_mr_from_message("feat: no MR here") == "Not Found"
 
-    @patch("utility_mcp_server.src.tools.git_providers.gitlab.Gitlab")
+    @patch("gitlab.Gitlab")
     def test_get_compare_url(self, mock_gitlab_class):
         """Test compare URL generation."""
         mock_project = Mock()
@@ -187,7 +180,7 @@ class TestLocalGitProvider:
         provider = LocalGitProvider("/path/to/repo")
         assert provider.repo_path == "/path/to/repo"
 
-    @patch("utility_mcp_server.src.tools.git_providers.subprocess.run")
+    @patch("subprocess.run")
     def test_validate_tag_exists(self, mock_run):
         """Test tag validation for existing tag."""
         mock_run.return_value = Mock(returncode=0)
@@ -197,30 +190,28 @@ class TestLocalGitProvider:
         assert provider._validate_tag("v1.0.0") is True
         mock_run.assert_called_once()
 
-    @patch("utility_mcp_server.src.tools.git_providers.subprocess.run")
+    @patch("subprocess.run")
     def test_validate_tag_not_exists(self, mock_run):
         """Test tag validation for non-existing tag."""
         from subprocess import CalledProcessError
+
         mock_run.side_effect = CalledProcessError(1, "git")
 
         provider = LocalGitProvider("/path/to/repo")
 
         assert provider._validate_tag("v1.0.0") is False
 
-    @patch("utility_mcp_server.src.tools.git_providers.subprocess.run")
+    @patch("subprocess.run")
     def test_get_previous_tag(self, mock_run):
         """Test auto-detection of previous tag."""
-        mock_run.return_value = Mock(
-            stdout="v1.0.0\nv0.9.0\nv0.8.0\n",
-            returncode=0
-        )
+        mock_run.return_value = Mock(stdout="v1.0.0\nv0.9.0\nv0.8.0\n", returncode=0)
 
         provider = LocalGitProvider("/path/to/repo")
 
         prev_tag = provider._get_previous_tag("v1.0.0")
         assert prev_tag == "v0.9.0"
 
-    @patch("utility_mcp_server.src.tools.git_providers.subprocess.run")
+    @patch("subprocess.run")
     def test_fetch_commits(self, mock_run):
         """Test fetching commits between tags."""
         # Mock tag validation
@@ -229,9 +220,8 @@ class TestLocalGitProvider:
             Mock(stdout="v1.0.0\nv0.9.0\n", returncode=0),  # get_previous_tag
             Mock(returncode=0),  # validate from_tag
             Mock(  # fetch commits
-                stdout="abc123|feat: add feature|Author|2024-01-01\n",
-                returncode=0
-            )
+                stdout="abc123|feat: add feature|Author|2024-01-01\n", returncode=0
+            ),
         ]
 
         provider = LocalGitProvider("/path/to/repo")
@@ -259,27 +249,19 @@ class TestGetGitProvider:
     def test_github_provider(self, mock_provider):
         """Test GitHub provider selection."""
         provider = get_git_provider(
-            repo_url="https://github.com/owner/repo",
-            github_token="token"
+            repo_url="https://github.com/owner/repo", github_token="token"
         )
 
-        mock_provider.assert_called_once_with(
-            "https://github.com/owner/repo",
-            "token"
-        )
+        mock_provider.assert_called_once_with("https://github.com/owner/repo", "token")
 
     @patch("utility_mcp_server.src.tools.git_providers.GitLabProvider")
     def test_gitlab_provider(self, mock_provider):
         """Test GitLab provider selection."""
         provider = get_git_provider(
-            repo_url="https://gitlab.com/owner/repo",
-            gitlab_token="token"
+            repo_url="https://gitlab.com/owner/repo", gitlab_token="token"
         )
 
-        mock_provider.assert_called_once_with(
-            "https://gitlab.com/owner/repo",
-            "token"
-        )
+        mock_provider.assert_called_once_with("https://gitlab.com/owner/repo", "token")
 
     @patch("utility_mcp_server.src.tools.git_providers.LocalGitProvider")
     def test_local_provider(self, mock_provider):
@@ -290,7 +272,9 @@ class TestGetGitProvider:
 
     def test_no_provider_error(self):
         """Test error when no provider can be determined."""
-        with pytest.raises(ValueError, match="Must provide either repo_url or repo_path"):
+        with pytest.raises(
+            ValueError, match="Must provide either repo_url or repo_path"
+        ):
             get_git_provider()
 
     def test_unsupported_provider_error(self):
