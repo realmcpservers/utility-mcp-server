@@ -56,7 +56,7 @@ async def generate_release_notes(
         release_date: Release date in YYYY-MM-DD format (None for today)
 
     Returns:
-        Dict[str, Any]: Dictionary with raw commit data structure:
+        Dict[str, Any]: Dictionary with raw commit data and AI instructions:
             {
                 "status": "success",
                 "operation": "fetch_commits",
@@ -82,8 +82,23 @@ async def generate_release_notes(
                         "fetched_at": "2024-01-15T10:30:00"
                     }
                 },
+                "ai_instructions": {
+                    "role": "release_notes_categorizer",
+                    "task": "Analyze commits and create intelligent release notes",
+                    "guidelines": [...],
+                    "categorization_strategy": {...},
+                    "suggested_sections": {...},
+                    "output_format": {...},
+                    "context_understanding": {...},
+                    "best_practices": [...]
+                },
                 "message": "Successfully fetched 42 commits for AI processing"
             }
+
+        The ai_instructions field provides comprehensive guidance for AI agents on how to
+        analyze the commits and generate professional release notes with intelligent
+        categorization. This ensures consistent, high-quality output regardless of which
+        AI agent or workflow uses this tool.
     """
     try:
         if not version:
@@ -145,6 +160,99 @@ async def generate_release_notes(
                     "provider": provider.__class__.__name__,
                     "fetched_at": datetime.now().isoformat(),
                 }
+            },
+            "ai_instructions": {
+                "role": "release_notes_categorizer",
+                "task": "Analyze the provided commits and create intelligent, context-aware release notes with dynamic categorization",
+                "architecture": {
+                    "tool_responsibility": "Fetch raw commit data from git repositories (GitHub, GitLab, or local)",
+                    "ai_responsibility": "Analyze commits, create dynamic categories, format professional release notes"
+                },
+                "guidelines": [
+                    "Create dynamic categories based on actual changes (not predefined templates)",
+                    "Group related commits together intelligently, even if they have different message formats",
+                    "Understand context beyond pattern matching (e.g., 'refactor auth' might be a breaking change)",
+                    "Highlight important changes: breaking changes, security fixes, critical bugs",
+                    "Analyze ALL commits regardless of conventional commit format",
+                    "Explain your categorization choices to help users understand the release narrative"
+                ],
+                "categorization_strategy": {
+                    "step1": "Read all commits first to understand the release scope",
+                    "step2": "Identify major themes: What are the key areas of change?",
+                    "step3": "Create relevant categories that reflect actual changes",
+                    "step4": "Group intelligently: Related commits go together even if messages differ",
+                    "step5": "Prioritize: Breaking changes and security updates come first"
+                },
+                "suggested_sections": {
+                    "always_consider": [
+                        "⚠️ Breaking Changes (highest priority, always show first if any exist)",
+                        "🔒 Security Updates (critical security fixes)",
+                        "🎉 New Features (grouped by theme/component)",
+                        "🐛 Bug Fixes (separate Critical from Minor)"
+                    ],
+                    "conditionally_add": [
+                        "⚡ Performance Improvements (if multiple performance-related commits)",
+                        "📚 Documentation (if significant doc updates)",
+                        "🔧 Infrastructure/DevOps (if deployment/build changes)",
+                        "♿ Accessibility (if a11y improvements)",
+                        "🌍 Internationalization (if i18n work)",
+                        "🧪 Testing (if major test additions)",
+                        "🎨 UI/UX (if interface improvements)",
+                        "🔄 Refactoring (if major code restructuring)"
+                    ],
+                    "note": "Don't force commits into categories - create sections that make sense for THIS release"
+                },
+                "output_format": {
+                    "format": "markdown",
+                    "structure": [
+                        "# {version} Release Notes",
+                        "**Release Date:** {release_date}",
+                        "**Previous Version:** {previous_version}",
+                        "**Repository:** {repo_url}",
+                        "[View Full Changelog]({compare_url})",
+                        "---",
+                        "## Sections (dynamic based on commits)",
+                        "---",
+                        "## 📊 Release Statistics",
+                        "- Total Commits: {commit_count}",
+                        "- Contributors: {contributor_count}",
+                        "- Other relevant stats..."
+                    ],
+                    "pr_links": "Use [#{pr_number}]({repo_url}/pull/{pr_number}) for GitHub or [!{mr_number}]({repo_url}/-/merge_requests/{mr_number}) for GitLab",
+                    "commit_links": "Use [{short_hash}]({repo_url}/commit/{full_hash})",
+                    "handle_not_found": "If pr_number is 'Not Found', reference commit hash instead"
+                },
+                "context_understanding": {
+                    "examples": [
+                        {
+                            "commit": "refactor: rewrite authentication system",
+                            "appears_to_be": "Enhancement/Refactoring",
+                            "might_actually_be": "Breaking Change if API changes",
+                            "action": "Read full commit message for context, check if it mentions breaking changes or API changes"
+                        },
+                        {
+                            "commit": "update: dependencies",
+                            "appears_to_be": "Chore/Maintenance",
+                            "might_actually_be": "Security Update if fixing CVEs",
+                            "action": "Check if commit mentions security, CVE, vulnerability"
+                        },
+                        {
+                            "commit": "improve: performance",
+                            "appears_to_be": "Enhancement",
+                            "might_actually_be": "Critical Fix if resolving timeouts/crashes",
+                            "action": "Look for context about severity in commit body"
+                        }
+                    ],
+                    "tip": "Always read the full commit message (not just first line) for context"
+                },
+                "best_practices": [
+                    "Lead with impact: Breaking changes and security updates come first",
+                    "Group related changes: Create subsections for related features",
+                    "Provide context: Explain WHY categories exist, what they mean to users",
+                    "Be comprehensive: Don't skip commits that don't fit conventional formats",
+                    "Be concise: Users want to understand changes quickly",
+                    "Link to details: Use PR/MR numbers and commit links for more context"
+                ]
             },
             "message": f"Successfully fetched {len(commits)} commits for AI processing",
         }

@@ -51,6 +51,13 @@ class TestGenerateReleaseNotes:
         assert result["data"]["commits"][1]["hash"] == "def456"
         assert result["data"]["metadata"]["provider"] == "GitHubProvider"
 
+        # Verify ai_instructions are included
+        assert "ai_instructions" in result
+        assert result["ai_instructions"]["role"] == "release_notes_categorizer"
+        assert "guidelines" in result["ai_instructions"]
+        assert "categorization_strategy" in result["ai_instructions"]
+        assert "suggested_sections" in result["ai_instructions"]
+
     @pytest.mark.asyncio
     @patch("utility_mcp_server.src.tools.release_notes_tool.get_git_provider")
     async def test_generate_release_notes_no_version(self, mock_get_provider):

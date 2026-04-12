@@ -89,22 +89,50 @@ The tool can fetch commits directly from GitHub and GitLab repositories without 
 
 #### AI Agent Integration
 
-Set `return_raw_data=True` to receive structured commit data for AI processing:
+The tool returns structured commit data **with embedded AI instructions** for intelligent categorization:
 - Returns raw commit list with hashes, messages, authors, dates, and PR/MR numbers
-- Enables AI agents (like Claude in ACP workflows) to perform intelligent categorization
+- **Includes `ai_instructions`** field with comprehensive guidance on categorization
+- Instructions travel with data - ensures consistent categorization across all AI agents
 - AI creates dynamic categories based on actual changes instead of predefined patterns
 - Better context understanding than regex-based categorization
 
-**Example for AI agents:**
+**Example response structure:**
 ```python
 result = await generate_release_notes(
     version="v1.0.0",
     previous_version="v0.9.0",
-    repo_url="https://github.com/owner/repo",
-    return_raw_data=True  # AI agent processes the data
+    repo_url="https://github.com/owner/repo"
 )
-# Returns: {"status": "success", "data": {"commits": [...], ...}}
+
+# Returns:
+{
+    "status": "success",
+    "data": {
+        "commits": [...],
+        "version": "v1.0.0",
+        ...
+    },
+    "ai_instructions": {
+        "role": "release_notes_categorizer",
+        "task": "Analyze commits and create intelligent release notes",
+        "guidelines": [
+            "Create dynamic categories based on actual changes",
+            "Group related commits intelligently",
+            "Understand context beyond pattern matching",
+            ...
+        ],
+        "categorization_strategy": {...},
+        "suggested_sections": {...},
+        "output_format": {...}
+    }
+}
 ```
+
+**Why instructions are embedded:**
+- ✅ Instructions version-controlled with tool
+- ✅ Consistent categorization across all workflows
+- ✅ Self-documenting - AI knows how to use the data
+- ✅ No need to duplicate instructions in each workflow
 
 See [USE_CASES.md](USE_CASES.md) for detailed use cases and integration scenarios.
 
