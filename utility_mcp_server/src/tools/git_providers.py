@@ -12,6 +12,8 @@ import subprocess
 from abc import ABC, abstractmethod
 from typing import Dict, List, Optional
 
+from packaging import version as packaging_version
+
 from utility_mcp_server.utils.pylogger import get_python_logger
 
 logger = get_python_logger()
@@ -101,8 +103,6 @@ class GitHubProvider(GitProvider):
             Previous tag name or None if not found
         """
         try:
-            from packaging import version as packaging_version
-
             # Get all tags
             all_tags = list(self.repo.get_tags())
             logger.info(f"Found {len(all_tags)} total tags in repository")
@@ -326,8 +326,6 @@ class GitLabProvider(GitProvider):
             Previous tag name or None if not found
         """
         try:
-            from packaging import version as packaging_version
-
             # Get all tags
             all_tags = self.project.tags.list(get_all=True)
             logger.info(f"Found {len(all_tags)} total tags in repository")
