@@ -76,35 +76,91 @@ class GitHubProvider(GitProvider):
 
         logger.info(f"Initialized GitHub provider for {self.owner}/{self.repo_name}")
 
+    def _validate_tag(self, tag: str) -> bool:
+        """Validate that a tag exists in the repository.
+
+        Args:
+            tag: Tag name to validate
+
+        Returns:
+            True if tag exists, False otherwise
+        """
+        try:
+            self.repo.get_git_ref(f"tags/{tag}")
+            return True
+        except Exception:
+            return False
+
+    def _get_previous_tag(self, current_tag: str) -> Optional[str]:
+        """Get the tag that comes before the current tag.
+
+        Args:
+            current_tag: Current tag name
+
+        Returns:
+            Previous tag name or None if not found
+        """
+        try:
+            # Get all tags sorted by commit date
+            tags = list(self.repo.get_tags())
+
+            # Find current tag index
+            current_index = None
+            for i, tag in enumerate(tags):
+                if tag.name == current_tag:
+                    current_index = i
+                    break
+
+            # Return previous tag if exists
+            if current_index is not None and current_index + 1 < len(tags):
+                prev_tag = tags[current_index + 1].name
+                logger.info(f"Auto-detected previous tag: {prev_tag}")
+                return prev_tag
+
+            return None
+        except Exception as e:
+            logger.warning(f"Could not auto-detect previous tag: {e}")
+            return None
+
     def fetch_commits(
         self, from_tag: Optional[str], to_tag: str
     ) -> List[Dict[str, str]]:
         """Fetch commits using GitHub API."""
         try:
+            # Validate to_tag
+            if not self._validate_tag(to_tag):
+                raise ValueError(f"Tag '{to_tag}' does not exist in repository")
+
+            # Auto-fetch previous tag if not provided
+            if not from_tag:
+                from_tag = self._get_previous_tag(to_tag)
+                if not from_tag:
+                    raise ValueError(
+                        f"Could not auto-detect previous tag for '{to_tag}'. "
+                        "Please provide 'previous_version' parameter explicitly."
+                    )
+
+            # Validate from_tag
+            if not self._validate_tag(from_tag):
+                raise ValueError(f"Tag '{from_tag}' does not exist in repository")
+
             logger.info(
-                f"Fetching commits from GitHub: {from_tag or 'beginning'} to {to_tag}"
+                f"Fetching commits from GitHub: {from_tag} to {to_tag}"
             )
 
-            if from_tag:
-                comparison = self.repo.compare(from_tag, to_tag)
-            else:
-                # Get all commits up to to_tag
-                tag_commit = self.repo.get_git_ref(f"tags/{to_tag}").object.sha
-                comparison = self.repo.compare(self.repo.default_branch, tag_commit)
+            comparison = self.repo.compare(from_tag, to_tag)
 
             commits = []
             for commit in comparison.commits:
                 # Try to get associated PR
-                pr_number = None
+                pr_number = self._extract_pr_from_message(commit.commit.message)
                 try:
                     prs = commit.get_pulls()
                     if prs.totalCount > 0:
                         pr_number = str(prs[0].number)
                 except Exception:
-                    # PR extraction failed, try from message
-                    pr_number = self._extract_pr_from_message(
-                        commit.commit.message
-                    )
+                    # PR extraction from API failed, use message extraction
+                    pass
 
                 commits.append(
                     {
@@ -123,14 +179,32 @@ class GitHubProvider(GitProvider):
             logger.error(f"Failed to fetch commits from GitHub: {e}")
             raise RuntimeError(f"Failed to fetch commits from GitHub: {str(e)}")
 
-    def _extract_pr_from_message(self, message: str) -> Optional[str]:
-        """Extract PR number from commit message."""
-        patterns = [r"#(\d+)", r"\(#(\d+)\)", r"PR\s*#(\d+)"]
+    def _extract_pr_from_message(self, message: str) -> str:
+        """Extract PR number from commit message.
+
+        Args:
+            message: Commit message
+
+        Returns:
+            PR number as string or "Not Found"
+        """
+        # Check first line only to avoid false positives from issue references in body
+        first_line = message.split("\n")[0] if message else ""
+
+        # Patterns specific to PR references (more specific than generic #number)
+        patterns = [
+            r"\(#(\d+)\)",  # (#123) - most common for squash/merge commits
+            r"Merge pull request #(\d+)",  # Merge pull request #123
+            r"PR\s*#(\d+)",  # PR #123
+            r"pull/(\d+)",  # pull/123
+        ]
+
         for pattern in patterns:
-            match = re.search(pattern, message)
+            match = re.search(pattern, first_line, re.IGNORECASE)
             if match:
                 return match.group(1)
-        return None
+
+        return "Not Found"
 
     def get_compare_url(self, from_tag: str, to_tag: str) -> str:
         """Get GitHub compare URL."""
@@ -173,19 +247,80 @@ class GitLabProvider(GitProvider):
 
         logger.info(f"Initialized GitLab provider for {self.project_path}")
 
+    def _validate_tag(self, tag: str) -> bool:
+        """Validate that a tag exists in the repository.
+
+        Args:
+            tag: Tag name to validate
+
+        Returns:
+            True if tag exists, False otherwise
+        """
+        try:
+            self.project.tags.get(tag)
+            return True
+        except Exception:
+            return False
+
+    def _get_previous_tag(self, current_tag: str) -> Optional[str]:
+        """Get the tag that comes before the current tag.
+
+        Args:
+            current_tag: Current tag name
+
+        Returns:
+            Previous tag name or None if not found
+        """
+        try:
+            # Get all tags - they are typically sorted by creation date (newest first)
+            tags = self.project.tags.list(get_all=True)
+
+            # Find current tag index
+            current_index = None
+            for i, tag in enumerate(tags):
+                if tag.name == current_tag:
+                    current_index = i
+                    break
+
+            # Return previous tag if exists (next in list since sorted newest first)
+            if current_index is not None and current_index + 1 < len(tags):
+                prev_tag = tags[current_index + 1].name
+                logger.info(f"Auto-detected previous tag: {prev_tag}")
+                return prev_tag
+
+            return None
+        except Exception as e:
+            logger.warning(f"Could not auto-detect previous tag: {e}")
+            return None
+
     def fetch_commits(
         self, from_tag: Optional[str], to_tag: str
     ) -> List[Dict[str, str]]:
         """Fetch commits using GitLab API."""
         try:
+            # Validate to_tag
+            if not self._validate_tag(to_tag):
+                raise ValueError(f"Tag '{to_tag}' does not exist in repository")
+
+            # Auto-fetch previous tag if not provided
+            if not from_tag:
+                from_tag = self._get_previous_tag(to_tag)
+                if not from_tag:
+                    raise ValueError(
+                        f"Could not auto-detect previous tag for '{to_tag}'. "
+                        "Please provide 'previous_version' parameter explicitly."
+                    )
+
+            # Validate from_tag
+            if not self._validate_tag(from_tag):
+                raise ValueError(f"Tag '{from_tag}' does not exist in repository")
+
             logger.info(
-                f"Fetching commits from GitLab: {from_tag or 'beginning'} to {to_tag}"
+                f"Fetching commits from GitLab: {from_tag} to {to_tag}"
             )
 
             # Get commits between tags
-            comparison = self.project.repository_compare(
-                from_tag if from_tag else self.project.default_branch, to_tag
-            )
+            comparison = self.project.repository_compare(from_tag, to_tag)
 
             commits = []
             for commit in comparison["commits"]:
@@ -208,14 +343,32 @@ class GitLabProvider(GitProvider):
             logger.error(f"Failed to fetch commits from GitLab: {e}")
             raise RuntimeError(f"Failed to fetch commits from GitLab: {str(e)}")
 
-    def _extract_mr_from_message(self, message: str) -> Optional[str]:
-        """Extract MR (Merge Request) number from commit message."""
-        patterns = [r"!(\d+)", r"\(!(\d+)\)", r"MR\s*!(\d+)"]
+    def _extract_mr_from_message(self, message: str) -> str:
+        """Extract MR (Merge Request) number from commit message.
+
+        Args:
+            message: Commit message
+
+        Returns:
+            MR number as string or "Not Found"
+        """
+        # Check first line only to avoid false positives from issue references in body
+        first_line = message.split("\n")[0] if message else ""
+
+        # Patterns specific to MR references
+        patterns = [
+            r"\(!(\d+)\)",  # (!123) - common for squash/merge commits
+            r"Merge request\s*!(\d+)",  # Merge request !123
+            r"MR\s*!(\d+)",  # MR !123
+            r"!(\d+)",  # !123 (more generic, checked last)
+        ]
+
         for pattern in patterns:
-            match = re.search(pattern, message)
+            match = re.search(pattern, first_line, re.IGNORECASE)
             if match:
                 return match.group(1)
-        return None
+
+        return "Not Found"
 
     def get_compare_url(self, from_tag: str, to_tag: str) -> str:
         """Get GitLab compare URL."""
@@ -234,19 +387,93 @@ class LocalGitProvider(GitProvider):
         self.repo_path = repo_path
         logger.info(f"Initialized local git provider for {repo_path}")
 
+    def _validate_tag(self, tag: str) -> bool:
+        """Validate that a tag exists in the repository.
+
+        Args:
+            tag: Tag name to validate
+
+        Returns:
+            True if tag exists, False otherwise
+        """
+        try:
+            cmd = ["git", "rev-parse", f"tags/{tag}"]
+            subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                cwd=self.repo_path,
+                check=True,
+            )
+            return True
+        except subprocess.CalledProcessError:
+            return False
+
+    def _get_previous_tag(self, current_tag: str) -> Optional[str]:
+        """Get the tag that comes before the current tag.
+
+        Args:
+            current_tag: Current tag name
+
+        Returns:
+            Previous tag name or None if not found
+        """
+        try:
+            # Get all tags sorted by version (descending)
+            cmd = ["git", "tag", "--sort=-version:refname"]
+            result = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                cwd=self.repo_path,
+                check=True,
+            )
+
+            tags = [tag.strip() for tag in result.stdout.strip().split("\n") if tag.strip()]
+
+            # Find current tag index
+            try:
+                current_index = tags.index(current_tag)
+                # Return next tag (previous version)
+                if current_index + 1 < len(tags):
+                    prev_tag = tags[current_index + 1]
+                    logger.info(f"Auto-detected previous tag: {prev_tag}")
+                    return prev_tag
+            except ValueError:
+                pass
+
+            return None
+        except Exception as e:
+            logger.warning(f"Could not auto-detect previous tag: {e}")
+            return None
+
     def fetch_commits(
         self, from_tag: Optional[str], to_tag: str
     ) -> List[Dict[str, str]]:
         """Fetch commits using local git commands."""
         try:
+            # Validate to_tag
+            if not self._validate_tag(to_tag):
+                raise ValueError(f"Tag '{to_tag}' does not exist in repository")
+
+            # Auto-fetch previous tag if not provided
+            if not from_tag:
+                from_tag = self._get_previous_tag(to_tag)
+                if not from_tag:
+                    raise ValueError(
+                        f"Could not auto-detect previous tag for '{to_tag}'. "
+                        "Please provide 'previous_version' parameter explicitly."
+                    )
+
+            # Validate from_tag
+            if not self._validate_tag(from_tag):
+                raise ValueError(f"Tag '{from_tag}' does not exist in repository")
+
             logger.info(
-                f"Fetching commits from local repo: {from_tag or 'beginning'} to {to_tag}"
+                f"Fetching commits from local repo: {from_tag} to {to_tag}"
             )
 
-            if from_tag:
-                range_spec = f"{from_tag}..{to_tag}"
-            else:
-                range_spec = f"..{to_tag}"
+            range_spec = f"{from_tag}..{to_tag}"
 
             format_str = "%H|%s|%an|%ad"
             date_format = "%Y-%m-%d"
@@ -278,7 +505,7 @@ class LocalGitProvider(GitProvider):
                             "message": parts[1],
                             "author": parts[2],
                             "date": parts[3],
-                            "pr_number": None,
+                            "pr_number": "Not Found",
                         }
                     )
 
