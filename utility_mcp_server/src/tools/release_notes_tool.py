@@ -7,12 +7,91 @@ Supports both local and remote repositories (GitHub, GitLab).
 """
 
 from datetime import datetime
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from utility_mcp_server.src.tools.git_providers import get_git_provider
 from utility_mcp_server.utils.pylogger import get_python_logger
 
 logger = get_python_logger()
+
+
+def _format_release_notes_markdown(
+    version: str,
+    previous_version: str,
+    release_date: str,
+    repo_url: str,
+    compare_url: str,
+    commits: List[Dict[str, str]],
+) -> str:
+    """Format release notes as markdown with emojis and statistics.
+
+    Args:
+        version: Version tag
+        previous_version: Previous version tag
+        release_date: Release date
+        repo_url: Repository URL
+        compare_url: Compare URL
+        commits: List of commits
+
+    Returns:
+        Formatted markdown string
+    """
+    # Build header
+    markdown = f"# {version} Release Notes\n\n"
+    markdown += f"**Release Date:** {release_date}\n"
+    if previous_version and previous_version != "auto-detected":
+        markdown += f"**Previous Version:** {previous_version}\n"
+    if repo_url:
+        markdown += f"**Repository:** {repo_url}\n"
+    if compare_url:
+        markdown += f"\n[View Full Changelog]({compare_url})\n"
+    markdown += "\n---\n\n"
+
+    # Add commits grouped by emoji category
+    markdown += "## 📋 All Changes\n\n"
+
+    for commit in commits:
+        message = commit["message"].split("\n")[0]  # First line only
+        pr_number = commit.get("pr_number", "Not Found")
+
+        # Format commit entry
+        if pr_number and pr_number != "Not Found":
+            if "github.com" in (repo_url or ""):
+                pr_link = f"[#{pr_number}]({repo_url}/pull/{pr_number})"
+            elif "gitlab.com" in (repo_url or ""):
+                pr_link = f"[!{pr_number}]({repo_url}/-/merge_requests/{pr_number})"
+            else:
+                pr_link = f"#{pr_number}"
+            markdown += f"- {message} ({pr_link})\n"
+        else:
+            # Use commit hash
+            hash_short = commit["hash"][:7]
+            if repo_url:
+                commit_link = f"[{hash_short}]({repo_url}/commit/{commit['hash']})"
+                markdown += f"- {message} ({commit_link})\n"
+            else:
+                markdown += f"- {message} ({hash_short})\n"
+
+    # Add statistics section
+    markdown += "\n---\n\n"
+    markdown += "## 📊 Release Statistics\n\n"
+
+    # Calculate contributors
+    contributors = set(commit.get("author", "Unknown") for commit in commits)
+
+    markdown += f"- **Total Commits:** {len(commits)}\n"
+    markdown += f"- **Contributors:** {len(contributors)}\n"
+
+    # Count commits with PR numbers
+    prs = [c for c in commits if c.get("pr_number") and c["pr_number"] != "Not Found"]
+    if prs:
+        markdown += f"- **Pull Requests:** {len(prs)}\n"
+
+    # Add contributor list
+    if contributors and len(contributors) <= 20:
+        markdown += f"\n**Contributors:** {', '.join(sorted(contributors))}\n"
+
+    return markdown
 
 
 async def generate_release_notes(
@@ -23,6 +102,7 @@ async def generate_release_notes(
     github_token: Optional[str] = None,
     gitlab_token: Optional[str] = None,
     release_date: Optional[str] = None,
+    formatted_output: bool = False,
 ) -> Dict[str, Any]:
     """Generate release notes from git commits between tags.
 
@@ -30,7 +110,7 @@ async def generate_release_notes(
     DISPLAY_NAME=Release Notes Generator
     USECASE=Fetch git commits between tags for AI-powered release notes generation
     INSTRUCTIONS=1. Provide version tag, 2. Optionally provide previous version tag (auto-detected if omitted), 3. Specify repo_url for remote access or repo_path for local repos
-    INPUT_DESCRIPTION=version (string): current version tag, previous_version (string, optional): previous version tag (auto-detected if omitted), repo_path (string, optional): path to local git repo, repo_url (string, optional): repository URL for remote access (GitHub/GitLab), github_token (string, optional): GitHub API token, gitlab_token (string, optional): GitLab API token, release_date (string, optional): release date in YYYY-MM-DD format
+    INPUT_DESCRIPTION=version (string): current version tag, previous_version (string, optional): previous version tag (auto-detected if omitted), repo_path (string, optional): path to local git repo, repo_url (string, optional): repository URL for remote access (GitHub/GitLab), github_token (string, optional): GitHub API token, gitlab_token (string, optional): GitLab API token, release_date (string, optional): release date in YYYY-MM-DD format, formatted_output (boolean, optional): return pre-formatted markdown with emojis and statistics (default: False for AI agents, set True for direct use in IDEs)
     OUTPUT_DESCRIPTION=Dictionary with raw commit data for AI processing, including commit hash, message, author, date, and PR/MR number
     EXAMPLES=generate_release_notes("v0.50.0", repo_url="https://github.com/org/repo")
     PREREQUISITES=Git repository with tags (local or remote)
@@ -54,6 +134,10 @@ async def generate_release_notes(
         github_token: GitHub API token (optional, increases rate limits)
         gitlab_token: GitLab API token (optional, for private repos)
         release_date: Release date in YYYY-MM-DD format (None for today)
+        formatted_output: If True, returns pre-formatted markdown with emojis and statistics.
+                         Use this when calling directly from IDEs (Cursor, VS Code) for
+                         immediate readable output. Keep False (default) for AI agents that
+                         will do their own intelligent categorization.
 
     Returns:
         Dict[str, Any]: Dictionary with raw commit data and AI instructions:
@@ -145,6 +229,30 @@ async def generate_release_notes(
 
         logger.info(f"Successfully fetched {len(commits)} commits")
 
+        # If formatted_output is True, return pre-formatted markdown
+        if formatted_output:
+            formatted_markdown = _format_release_notes_markdown(
+                version=version,
+                previous_version=previous_version or "auto-detected",
+                release_date=release_date,
+                repo_url=repo_url or "",
+                compare_url=compare_url,
+                commits=commits,
+            )
+            return {
+                "status": "success",
+                "operation": "generate_formatted_release_notes",
+                "formatted_output": formatted_markdown,
+                "data": {
+                    "version": version,
+                    "previous_version": previous_version or "auto-detected",
+                    "release_date": release_date,
+                    "commit_count": len(commits),
+                },
+                "message": f"Successfully generated formatted release notes for {len(commits)} commits",
+            }
+
+        # Default: Return raw data for AI processing
         return {
             "status": "success",
             "operation": "fetch_commits",
