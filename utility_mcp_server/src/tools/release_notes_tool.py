@@ -15,6 +15,120 @@ from utility_mcp_server.utils.pylogger import get_python_logger
 logger = get_python_logger()
 
 
+def _categorize_commit(commit: Dict[str, str]) -> str:
+    """Categorize a commit based on its message.
+
+    Args:
+        commit: Commit dictionary with 'message' key
+
+    Returns:
+        Category name: 'breaking', 'security', 'feature', 'bugfix', 'performance',
+                      'docs', 'refactor', 'test', 'chore', or 'other'
+    """
+    message = commit["message"].lower()
+    full_message = commit["message"]  # Keep original case for BREAKING CHANGE
+
+    # Check for breaking changes
+    if (
+        "breaking change" in full_message
+        or "breaking:" in message
+        or message.startswith("!")
+        or "!:" in message[:20]
+    ):
+        return "breaking"
+
+    # Check for security updates
+    if any(
+        keyword in message
+        for keyword in ["security", "cve-", "vulnerability", "exploit", "xss", "csrf"]
+    ):
+        return "security"
+
+    # Check conventional commit prefixes and keywords
+    if message.startswith("feat:") or message.startswith("feature:"):
+        return "feature"
+
+    if (
+        message.startswith("fix:")
+        or message.startswith("bugfix:")
+        or "bug fix" in message
+    ):
+        return "bugfix"
+
+    if (
+        message.startswith("perf:")
+        or message.startswith("performance:")
+        or "performance" in message
+    ):
+        return "performance"
+
+    if message.startswith("docs:") or message.startswith("doc:"):
+        return "docs"
+
+    if message.startswith("refactor:") or message.startswith("refactoring:"):
+        return "refactor"
+
+    if message.startswith("test:") or message.startswith("tests:"):
+        return "test"
+
+    if (
+        message.startswith("chore:")
+        or message.startswith("build:")
+        or message.startswith("ci:")
+    ):
+        return "chore"
+
+    # Keyword-based categorization for non-conventional commits
+    if any(keyword in message for keyword in ["add", "new", "implement", "create"]):
+        return "feature"
+
+    if any(keyword in message for keyword in ["fix", "resolve", "correct", "patch"]):
+        return "bugfix"
+
+    if any(
+        keyword in message
+        for keyword in ["update", "improve", "enhance", "optimize", "speed"]
+    ):
+        return "performance"
+
+    if any(keyword in message for keyword in ["document", "readme", "comment"]):
+        return "docs"
+
+    return "other"
+
+
+def _format_commit_entry(commit: Dict[str, str], repo_url: str) -> str:
+    """Format a single commit entry with links.
+
+    Args:
+        commit: Commit dictionary
+        repo_url: Repository URL
+
+    Returns:
+        Formatted commit line
+    """
+    message = commit["message"].split("\n")[0]  # First line only
+    pr_number = commit.get("pr_number", "Not Found")
+
+    # Format commit entry
+    if pr_number and pr_number != "Not Found":
+        if "github.com" in (repo_url or ""):
+            pr_link = f"[#{pr_number}]({repo_url}/pull/{pr_number})"
+        elif "gitlab.com" in (repo_url or ""):
+            pr_link = f"[!{pr_number}]({repo_url}/-/merge_requests/{pr_number})"
+        else:
+            pr_link = f"#{pr_number}"
+        return f"- {message} ({pr_link})"
+    else:
+        # Use commit hash
+        hash_short = commit["hash"][:7]
+        if repo_url:
+            commit_link = f"[{hash_short}]({repo_url}/commit/{commit['hash']})"
+            return f"- {message} ({commit_link})"
+        else:
+            return f"- {message} ({hash_short})"
+
+
 def _format_release_notes_markdown(
     version: str,
     previous_version: str,
@@ -47,33 +161,52 @@ def _format_release_notes_markdown(
         markdown += f"\n[View Full Changelog]({compare_url})\n"
     markdown += "\n---\n\n"
 
-    # Add commits grouped by emoji category
-    markdown += "## 📋 All Changes\n\n"
+    # Categorize commits
+    categories: Dict[str, List[Dict[str, str]]] = {
+        "breaking": [],
+        "security": [],
+        "feature": [],
+        "bugfix": [],
+        "performance": [],
+        "docs": [],
+        "refactor": [],
+        "test": [],
+        "chore": [],
+        "other": [],
+    }
 
     for commit in commits:
-        message = commit["message"].split("\n")[0]  # First line only
-        pr_number = commit.get("pr_number", "Not Found")
+        category = _categorize_commit(commit)
+        categories[category].append(commit)
 
-        # Format commit entry
-        if pr_number and pr_number != "Not Found":
-            if "github.com" in (repo_url or ""):
-                pr_link = f"[#{pr_number}]({repo_url}/pull/{pr_number})"
-            elif "gitlab.com" in (repo_url or ""):
-                pr_link = f"[!{pr_number}]({repo_url}/-/merge_requests/{pr_number})"
-            else:
-                pr_link = f"#{pr_number}"
-            markdown += f"- {message} ({pr_link})\n"
-        else:
-            # Use commit hash
-            hash_short = commit["hash"][:7]
-            if repo_url:
-                commit_link = f"[{hash_short}]({repo_url}/commit/{commit['hash']})"
-                markdown += f"- {message} ({commit_link})\n"
-            else:
-                markdown += f"- {message} ({hash_short})\n"
+    # Define category metadata (emoji, title, description)
+    category_meta = {
+        "breaking": ("⚠️", "Breaking Changes", "Changes that may require action"),
+        "security": ("🔒", "Security Updates", "Security fixes and improvements"),
+        "feature": ("🎉", "New Features", "New functionality added"),
+        "bugfix": ("🐛", "Bug Fixes", "Issues resolved"),
+        "performance": ("⚡", "Performance Improvements", "Speed and efficiency gains"),
+        "docs": ("📚", "Documentation", "Documentation updates"),
+        "refactor": (
+            "🔄",
+            "Refactoring",
+            "Code improvements without functional changes",
+        ),
+        "test": ("🧪", "Testing", "Test additions and improvements"),
+        "chore": ("🔧", "Chores", "Maintenance and tooling updates"),
+        "other": ("📦", "Other Changes", "Miscellaneous updates"),
+    }
+
+    # Add categorized sections
+    for category_key, (emoji, title, _) in category_meta.items():
+        if categories[category_key]:
+            markdown += f"## {emoji} {title}\n\n"
+            for commit in categories[category_key]:
+                markdown += _format_commit_entry(commit, repo_url) + "\n"
+            markdown += "\n"
 
     # Add statistics section
-    markdown += "\n---\n\n"
+    markdown += "---\n\n"
     markdown += "## 📊 Release Statistics\n\n"
 
     # Calculate contributors
@@ -86,6 +219,13 @@ def _format_release_notes_markdown(
     prs = [c for c in commits if c.get("pr_number") and c["pr_number"] != "Not Found"]
     if prs:
         markdown += f"- **Pull Requests:** {len(prs)}\n"
+
+    # Add category breakdown
+    markdown += "\n**Commits by Category:**\n"
+    for category_key, (emoji, title, _) in category_meta.items():
+        count = len(categories[category_key])
+        if count > 0:
+            markdown += f"- {emoji} {title}: {count}\n"
 
     # Add contributor list
     if contributors and len(contributors) <= 20:
