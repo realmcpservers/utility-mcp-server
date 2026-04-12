@@ -101,25 +101,56 @@ class GitHubProvider(GitProvider):
             Previous tag name or None if not found
         """
         try:
-            # Get all tags sorted by commit date
-            tags = list(self.repo.get_tags())
+            from packaging import version as packaging_version
+
+            # Get all tags
+            all_tags = list(self.repo.get_tags())
+            logger.info(f"Found {len(all_tags)} total tags in repository")
+
+            # Filter to version tags and sort by semantic version
+            version_tags = []
+            for tag in all_tags:
+                try:
+                    # Try to parse as semantic version
+                    # Remove 'v' prefix if present for parsing
+                    tag_version = tag.name.lstrip("v")
+                    parsed = packaging_version.parse(tag_version)
+                    version_tags.append((tag.name, parsed))
+                except Exception:
+                    # Skip tags that don't follow semantic versioning
+                    continue
+
+            if not version_tags:
+                logger.warning("No semantic version tags found")
+                return None
+
+            # Sort by version (descending - newest first)
+            version_tags.sort(key=lambda x: x[1], reverse=True)
+            logger.info(f"Sorted {len(version_tags)} semantic version tags")
 
             # Find current tag index
             current_index = None
-            for i, tag in enumerate(tags):
-                if tag.name == current_tag:
+            for i, (tag_name, _) in enumerate(version_tags):
+                if tag_name == current_tag:
                     current_index = i
                     break
 
-            # Return previous tag if exists
-            if current_index is not None and current_index + 1 < len(tags):
-                prev_tag = tags[current_index + 1].name
-                logger.info(f"Auto-detected previous tag: {prev_tag}")
+            if current_index is None:
+                logger.warning(f"Current tag {current_tag} not found in version tags")
+                return None
+
+            # Return previous tag if exists (next in sorted list)
+            if current_index + 1 < len(version_tags):
+                prev_tag = version_tags[current_index + 1][0]
+                logger.info(
+                    f"Auto-detected previous tag: {prev_tag} (from {current_tag})"
+                )
                 return prev_tag
 
+            logger.warning(f"No previous tag found before {current_tag}")
             return None
         except Exception as e:
-            logger.warning(f"Could not auto-detect previous tag: {e}")
+            logger.error(f"Failed to auto-detect previous tag: {e}")
             return None
 
     def fetch_commits(
@@ -148,8 +179,23 @@ class GitHubProvider(GitProvider):
 
             comparison = self.repo.compare(from_tag, to_tag)
 
+            # Log comparison details
+            logger.info(f"GitHub comparison total_commits: {comparison.total_commits}")
+            logger.info(f"Comparison status: {comparison.status}")
+
             commits = []
-            for commit in comparison.commits:
+            # Explicitly iterate through all pages of commits
+            commit_list = list(comparison.commits)
+            logger.info(f"Retrieved {len(commit_list)} commits from comparison.commits")
+
+            # Warn if we might be hitting GitHub API limits
+            if comparison.total_commits > 250:
+                logger.warning(
+                    f"Comparison has {comparison.total_commits} commits, but GitHub "
+                    f"compare API returns max 250. Consider using smaller version ranges."
+                )
+
+            for commit in commit_list:
                 # Try to get associated PR
                 pr_number = self._extract_pr_from_message(commit.commit.message)
                 try:
@@ -170,7 +216,17 @@ class GitHubProvider(GitProvider):
                     }
                 )
 
-            logger.info(f"Fetched {len(commits)} commits from GitHub")
+            logger.info(
+                f"Fetched {len(commits)} commits from GitHub ({from_tag}...{to_tag})"
+            )
+
+            # Warn if actual commits differ from total_commits
+            if len(commits) < comparison.total_commits:
+                logger.warning(
+                    f"Only fetched {len(commits)} commits but comparison reports "
+                    f"{comparison.total_commits} total. Some commits may be missing."
+                )
+
             return commits
 
         except Exception as e:
@@ -270,25 +326,56 @@ class GitLabProvider(GitProvider):
             Previous tag name or None if not found
         """
         try:
-            # Get all tags - they are typically sorted by creation date (newest first)
-            tags = self.project.tags.list(get_all=True)
+            from packaging import version as packaging_version
+
+            # Get all tags
+            all_tags = self.project.tags.list(get_all=True)
+            logger.info(f"Found {len(all_tags)} total tags in repository")
+
+            # Filter to version tags and sort by semantic version
+            version_tags = []
+            for tag in all_tags:
+                try:
+                    # Try to parse as semantic version
+                    # Remove 'v' prefix if present for parsing
+                    tag_version = tag.name.lstrip("v")
+                    parsed = packaging_version.parse(tag_version)
+                    version_tags.append((tag.name, parsed))
+                except Exception:
+                    # Skip tags that don't follow semantic versioning
+                    continue
+
+            if not version_tags:
+                logger.warning("No semantic version tags found")
+                return None
+
+            # Sort by version (descending - newest first)
+            version_tags.sort(key=lambda x: x[1], reverse=True)
+            logger.info(f"Sorted {len(version_tags)} semantic version tags")
 
             # Find current tag index
             current_index = None
-            for i, tag in enumerate(tags):
-                if tag.name == current_tag:
+            for i, (tag_name, _) in enumerate(version_tags):
+                if tag_name == current_tag:
                     current_index = i
                     break
 
-            # Return previous tag if exists (next in list since sorted newest first)
-            if current_index is not None and current_index + 1 < len(tags):
-                prev_tag = tags[current_index + 1].name
-                logger.info(f"Auto-detected previous tag: {prev_tag}")
+            if current_index is None:
+                logger.warning(f"Current tag {current_tag} not found in version tags")
+                return None
+
+            # Return previous tag if exists (next in sorted list)
+            if current_index + 1 < len(version_tags):
+                prev_tag = version_tags[current_index + 1][0]
+                logger.info(
+                    f"Auto-detected previous tag: {prev_tag} (from {current_tag})"
+                )
                 return prev_tag
 
+            logger.warning(f"No previous tag found before {current_tag}")
             return None
         except Exception as e:
-            logger.warning(f"Could not auto-detect previous tag: {e}")
+            logger.error(f"Failed to auto-detect previous tag: {e}")
             return None
 
     def fetch_commits(
@@ -426,6 +513,7 @@ class LocalGitProvider(GitProvider):
             tags = [
                 tag.strip() for tag in result.stdout.strip().split("\n") if tag.strip()
             ]
+            logger.info(f"Found {len(tags)} total tags in repository")
 
             # Find current tag index
             try:
@@ -433,14 +521,19 @@ class LocalGitProvider(GitProvider):
                 # Return next tag (previous version)
                 if current_index + 1 < len(tags):
                     prev_tag = tags[current_index + 1]
-                    logger.info(f"Auto-detected previous tag: {prev_tag}")
+                    logger.info(
+                        f"Auto-detected previous tag: {prev_tag} (from {current_tag})"
+                    )
                     return prev_tag
+                else:
+                    logger.warning(f"No previous tag found before {current_tag}")
+                    return None
             except ValueError:
-                pass
+                logger.warning(f"Current tag {current_tag} not found in tag list")
+                return None
 
-            return None
         except Exception as e:
-            logger.warning(f"Could not auto-detect previous tag: {e}")
+            logger.error(f"Failed to auto-detect previous tag: {e}")
             return None
 
     def fetch_commits(

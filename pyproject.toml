@@ -41,6 +41,7 @@ dependencies = [
     "requests-oauthlib==2.0.0",
     "PyGithub>=2.1.1",
     "python-gitlab>=4.0.0",
+    "packaging>=23.0",
 ]
 
 [project.optional-dependencies]
